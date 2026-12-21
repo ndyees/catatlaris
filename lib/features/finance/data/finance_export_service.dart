@@ -16,8 +16,7 @@ import 'package:printing/printing.dart';
 
 /// Layanan ekspor laporan Rekap Keuangan ke PDF dan Excel (.xlsx) (PRD §4.4).
 abstract final class FinanceExportService {
-  /// Menghasilkan dokumen PDF A4 laporan keuangan sederhana lengkap dengan
-  /// indikator kelengkapan data modal (PRD §4.3.1 & §11.3).
+  /// Menghasilkan dokumen PDF A4 laporan keuangan sederhana yang rapi dan mudah dipahami.
   static Future<Uint8List> generatePdfReportBytes({
     required FinancialSummary summary,
     required StoreProfileRecord? store,
@@ -27,130 +26,337 @@ abstract final class FinanceExportService {
       author: store?.name ?? 'Catat Laris',
     );
 
+    const brandDark = PdfColor.fromInt(0xFF542A18);
+    const brandAccent = PdfColor.fromInt(0xFF87451F);
+    const brandCream = PdfColor.fromInt(0xFFFFF0D8);
+    const brandSurface = PdfColor.fromInt(0xFFFBF7F2);
+    const brandBorder = PdfColor.fromInt(0xFFE4D2BC);
+    const textPrimary = PdfColor.fromInt(0xFF2B160C);
+    const textMuted = PdfColor.fromInt(0xFF6B4E3D);
+
     final periodLabel =
         '${DateFormatter.formatDate(summary.startDate)} - ${DateFormatter.formatDate(summary.endDate)}';
+    final printedAt = DateFormatter.formatDateTime(DateTime.now());
     final marginText = summary.netProfitMarginPercent != null
         ? '${summary.netProfitMarginPercent!.toStringAsFixed(1)}%'
         : 'Tidak tersedia';
 
+    String formatNegative(int value) =>
+        value > 0 ? '-${CurrencyFormatter.format(value)}' : 'Rp 0';
+
+    var sectionNo = 1;
+    final summarySectionNo = sectionNo++;
+    final expenseSectionNo =
+        summary.expensesByCategory.isNotEmpty ? sectionNo++ : null;
+    final ledgerSectionNo =
+        summary.ledgerEntries.isNotEmpty ? sectionNo++ : null;
+
+    pw.Widget buildKpiBox(String label, String value) {
+      return pw.Expanded(
+        child: pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: pw.BoxDecoration(
+            color: brandCream,
+            borderRadius: pw.BorderRadius.circular(6),
+            border: pw.Border.all(color: brandBorder, width: 0.8),
+          ),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(
+                label,
+                style: const pw.TextStyle(fontSize: 8.5, color: textMuted),
+              ),
+              pw.SizedBox(height: 4),
+              pw.Text(
+                value,
+                style: pw.TextStyle(
+                  fontSize: 12,
+                  fontWeight: pw.FontWeight.bold,
+                  color: brandDark,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    pw.Widget buildSummaryRow(
+      String label,
+      String value, {
+      bool highlight = false,
+    }) {
+      return pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
+        decoration: pw.BoxDecoration(
+          color: highlight ? brandCream : PdfColors.white,
+          border: const pw.Border(
+            bottom: pw.BorderSide(color: brandBorder, width: 0.5),
+          ),
+        ),
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Expanded(
+              child: pw.Text(
+                label,
+                style: pw.TextStyle(
+                  fontSize: highlight ? 9.8 : 9.3,
+                  fontWeight:
+                      highlight ? pw.FontWeight.bold : pw.FontWeight.normal,
+                  color: highlight ? brandDark : textPrimary,
+                ),
+              ),
+            ),
+            pw.Text(
+              value,
+              style: pw.TextStyle(
+                fontSize: highlight ? 9.8 : 9.3,
+                fontWeight:
+                    highlight ? pw.FontWeight.bold : pw.FontWeight.normal,
+                color: highlight ? brandDark : textPrimary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
+        margin: const pw.EdgeInsets.fromLTRB(28, 28, 28, 32),
+        footer: (ctx) => pw.Container(
+          margin: const pw.EdgeInsets.only(top: 12),
+          padding: const pw.EdgeInsets.only(top: 6),
+          decoration: const pw.BoxDecoration(
+            border: pw.Border(
+              top: pw.BorderSide(color: brandBorder, width: 0.6),
+            ),
+          ),
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                'Catat Laris - Dicetak $printedAt',
+                style: const pw.TextStyle(fontSize: 8, color: textMuted),
+              ),
+              pw.Text(
+                'Halaman ${ctx.pageNumber} dari ${ctx.pagesCount}',
+                style: const pw.TextStyle(fontSize: 8, color: textMuted),
+              ),
+            ],
+          ),
+        ),
         build: (pw.Context ctx) => [
-          pw.Text(
-            store?.name ?? 'Catat Laris',
-            style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
-          ),
-          pw.Text(
-            'Laporan Rekap Keuangan Sederhana',
-            style: const pw.TextStyle(fontSize: 12),
-          ),
-          pw.Text(
-            'Periode: $periodLabel',
-            style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+          // Header Laporan bergaya Catat Laris
+          pw.Container(
+            padding: const pw.EdgeInsets.all(14),
+            decoration: pw.BoxDecoration(
+              color: brandDark,
+              borderRadius: pw.BorderRadius.circular(8),
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      store?.name ?? 'Catat Laris',
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.white,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      'Laporan Keuangan Usaha',
+                      style: const pw.TextStyle(
+                        fontSize: 10.5,
+                        color: brandCream,
+                      ),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text(
+                      'Periode Laporan',
+                      style: const pw.TextStyle(
+                        fontSize: 8,
+                        color: brandCream,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      periodLabel,
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           pw.SizedBox(height: 12),
 
-          // Indikator kelengkapan data modal (wajib sesuai PRD §11.3)
-          pw.Container(
-            padding: const pw.EdgeInsets.all(8),
-            decoration: pw.BoxDecoration(
-              color: summary.isCostDataComplete
-                  ? PdfColors.green50
-                  : PdfColors.amber50,
-              border: pw.Border.all(
-                color: summary.isCostDataComplete
-                    ? PdfColors.green700
-                    : PdfColors.amber800,
+          // Ringkasan Cepat 4 KPI Utama
+          pw.Row(
+            children: [
+              buildKpiBox(
+                'Omzet Bersih',
+                CurrencyFormatter.format(summary.netSales),
               ),
-              borderRadius: pw.BorderRadius.circular(4),
-            ),
-            child: pw.Text(
-              summary.isCostDataComplete
-                  ? 'Kelengkapan Data Modal: 100% lengkap untuk seluruh item terjual pada periode ini.'
-                  : 'CATATAN ESTIMASI: Data harga modal tersedia untuk ${summary.costCompletenessPercent.toStringAsFixed(0)}% unit terjual '
-                      '(${summary.missingCostLineCount} baris item tanpa harga modal). HPP dan Estimasi Laba bersifat estimasi.',
-              style: const pw.TextStyle(fontSize: 9),
-            ),
-          ),
-          pw.SizedBox(height: 14),
-
-          pw.Text(
-            '1. Ringkasan Keuangan',
-            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
-          ),
-          pw.SizedBox(height: 6),
-          pw.TableHelper.fromTextArray(
-            headers: const ['Komponen', 'Nilai'],
-            headerStyle: pw.TextStyle(
-              fontWeight: pw.FontWeight.bold,
-              fontSize: 10,
-            ),
-            cellStyle: const pw.TextStyle(fontSize: 9.5),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
-            cellAlignments: {
-              0: pw.Alignment.centerLeft,
-              1: pw.Alignment.centerRight,
-            },
-            data: [
-              [
-                'Omzet Kotor (${summary.transactionCount} transaksi)',
-                CurrencyFormatter.format(summary.grossSales),
-              ],
-              [
-                'Nilai Refund Penjualan (${summary.refundCount} refund)',
-                '-${CurrencyFormatter.format(summary.salesRefundTotal)}',
-              ],
-              ['Omzet Bersih', CurrencyFormatter.format(summary.netSales)],
-              [
-                'Pembayaran Diterima (Kas Masuk Penjualan)',
-                CurrencyFormatter.format(summary.paymentsReceived),
-              ],
-              [
-                'Dana Dikembalikan (Refund Kas)',
-                '-${CurrencyFormatter.format(summary.cashRefunded)}',
-              ],
-              [
-                'Sisa Tagihan / Piutang Aktif',
-                CurrencyFormatter.format(summary.outstandingReceivables),
-              ],
-              [
-                'HPP (Berdasarkan Data Modal Tersedia)',
-                CurrencyFormatter.format(summary.knownCogs),
-              ],
-              ['Laba Kotor', CurrencyFormatter.format(summary.grossProfit)],
-              [
-                'Pengeluaran Operasional',
+              pw.SizedBox(width: 8),
+              buildKpiBox(
+                'Pengeluaran',
                 CurrencyFormatter.format(summary.operatingExpenses),
-              ],
-              [
+              ),
+              pw.SizedBox(width: 8),
+              buildKpiBox(
                 'Estimasi Laba Bersih',
                 CurrencyFormatter.format(summary.estimatedNetProfit),
-              ],
-              ['Margin Keuntungan', marginText],
-              [
-                'Pemasukan Lain (Non-Penjualan)',
-                CurrencyFormatter.format(summary.otherIncomeTotal),
-              ],
+              ),
+              pw.SizedBox(width: 8),
+              buildKpiBox('Margin', marginText),
             ],
           ),
+          pw.SizedBox(height: 16),
 
-          if (summary.expensesByCategory.isNotEmpty) ...[
+          // Bagian 1: Ringkasan Keuangan Terstruktur
+          pw.Text(
+            '$summarySectionNo. Ringkasan Keuangan',
+            style: pw.TextStyle(
+              fontSize: 11.5,
+              fontWeight: pw.FontWeight.bold,
+              color: brandDark,
+            ),
+          ),
+          pw.SizedBox(height: 6),
+          pw.Container(
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: brandBorder, width: 0.8),
+              borderRadius: pw.BorderRadius.circular(6),
+            ),
+            child: pw.Column(
+              children: [
+                pw.Container(
+                  color: brandAccent,
+                  padding: const pw.EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
+                  ),
+                  child: pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'Komponen',
+                        style: pw.TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.white,
+                        ),
+                      ),
+                      pw.Text(
+                        'Nilai',
+                        style: pw.TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                buildSummaryRow(
+                  'Omzet Kotor (${summary.transactionCount} transaksi)',
+                  CurrencyFormatter.format(summary.grossSales),
+                ),
+                buildSummaryRow(
+                  'Refund Penjualan (${summary.refundCount} refund)',
+                  formatNegative(summary.salesRefundTotal),
+                ),
+                buildSummaryRow(
+                  'Omzet Bersih',
+                  CurrencyFormatter.format(summary.netSales),
+                  highlight: true,
+                ),
+                buildSummaryRow(
+                  'Pembayaran Diterima (Kas Masuk)',
+                  CurrencyFormatter.format(summary.paymentsReceived),
+                ),
+                buildSummaryRow(
+                  'Dana Dikembalikan (Refund Kas)',
+                  formatNegative(summary.cashRefunded),
+                ),
+                buildSummaryRow(
+                  'Sisa Tagihan / Piutang',
+                  CurrencyFormatter.format(summary.outstandingReceivables),
+                ),
+                buildSummaryRow(
+                  'Harga Pokok Penjualan (HPP)',
+                  CurrencyFormatter.format(summary.knownCogs),
+                ),
+                buildSummaryRow(
+                  'Laba Kotor',
+                  CurrencyFormatter.format(summary.grossProfit),
+                  highlight: true,
+                ),
+                buildSummaryRow(
+                  'Pengeluaran Operasional',
+                  CurrencyFormatter.format(summary.operatingExpenses),
+                ),
+                buildSummaryRow(
+                  'Estimasi Laba Bersih',
+                  CurrencyFormatter.format(summary.estimatedNetProfit),
+                  highlight: true,
+                ),
+                buildSummaryRow('Margin Keuntungan', marginText),
+                buildSummaryRow(
+                  'Pemasukan Lain (Non-Penjualan)',
+                  CurrencyFormatter.format(summary.otherIncomeTotal),
+                ),
+              ],
+            ),
+          ),
+
+          if (expenseSectionNo != null) ...[
             pw.SizedBox(height: 16),
             pw.Text(
-              '2. Pengeluaran per Kategori',
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+              '$expenseSectionNo. Pengeluaran per Kategori',
+              style: pw.TextStyle(
+                fontSize: 11.5,
+                fontWeight: pw.FontWeight.bold,
+                color: brandDark,
+              ),
             ),
             pw.SizedBox(height: 6),
             pw.TableHelper.fromTextArray(
               headers: const ['Kategori', 'Total'],
               headerStyle: pw.TextStyle(
                 fontWeight: pw.FontWeight.bold,
-                fontSize: 10,
+                fontSize: 9.5,
+                color: PdfColors.white,
               ),
-              cellStyle: const pw.TextStyle(fontSize: 9.5),
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+              cellStyle: const pw.TextStyle(fontSize: 9.2, color: textPrimary),
+              headerDecoration: const pw.BoxDecoration(color: brandAccent),
+              oddRowDecoration: const pw.BoxDecoration(color: brandSurface),
+              border: pw.TableBorder.symmetric(
+                inside: const pw.BorderSide(color: brandBorder, width: 0.5),
+                outside: const pw.BorderSide(color: brandBorder, width: 0.8),
+              ),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
               cellAlignments: {
                 0: pw.Alignment.centerLeft,
                 1: pw.Alignment.centerRight,
@@ -162,11 +368,15 @@ abstract final class FinanceExportService {
             ),
           ],
 
-          if (summary.ledgerEntries.isNotEmpty) ...[
+          if (ledgerSectionNo != null) ...[
             pw.SizedBox(height: 16),
             pw.Text(
-              '3. Riwayat Keuangan (${summary.ledgerEntries.length} catatan)',
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+              '$ledgerSectionNo. Riwayat Keuangan (${summary.ledgerEntries.length} catatan)',
+              style: pw.TextStyle(
+                fontSize: 11.5,
+                fontWeight: pw.FontWeight.bold,
+                color: brandDark,
+              ),
             ),
             pw.SizedBox(height: 6),
             pw.TableHelper.fromTextArray(
@@ -174,9 +384,19 @@ abstract final class FinanceExportService {
               headerStyle: pw.TextStyle(
                 fontWeight: pw.FontWeight.bold,
                 fontSize: 9,
+                color: PdfColors.white,
               ),
-              cellStyle: const pw.TextStyle(fontSize: 8.5),
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+              cellStyle: const pw.TextStyle(fontSize: 8.8, color: textPrimary),
+              headerDecoration: const pw.BoxDecoration(color: brandAccent),
+              oddRowDecoration: const pw.BoxDecoration(color: brandSurface),
+              border: pw.TableBorder.symmetric(
+                inside: const pw.BorderSide(color: brandBorder, width: 0.5),
+                outside: const pw.BorderSide(color: brandBorder, width: 0.8),
+              ),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 5.5,
+              ),
               cellAlignments: {
                 0: pw.Alignment.centerLeft,
                 1: pw.Alignment.centerLeft,

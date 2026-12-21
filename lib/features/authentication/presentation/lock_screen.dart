@@ -108,15 +108,15 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       if (!result.isValid) {
         setState(() {
           _pin = '';
-          _errorMessage = result.message ?? 'PIN tidak sesuai.';
+          _errorMessage = 'PIN salah';
         });
         _startCountdownIfNeeded();
       }
-    } on AppException catch (e) {
+    } on AppException {
       if (!mounted) return;
       setState(() {
         _pin = '';
-        _errorMessage = e.message;
+        _errorMessage = 'PIN salah';
       });
     } finally {
       if (mounted) {
@@ -353,9 +353,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                                   ? theme.colorScheme.primary
                                   : Colors.transparent,
                               border: Border.all(
-                                color: _errorMessage != null
-                                    ? theme.colorScheme.error
-                                    : theme.colorScheme.primary,
+                                color: theme.colorScheme.primary,
                                 width: 2,
                               ),
                             ),
@@ -375,9 +373,26 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                           ),
                         )
                       else if (_errorMessage != null)
-                        AppInfoBanner(
-                          tone: StatusTone.danger,
-                          message: _errorMessage!,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.xs,
+                          ),
+                          decoration: BoxDecoration(
+                            color: semantic.brandWarmSurface,
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radiusSm,
+                            ),
+                            border: Border.all(color: semantic.border),
+                          ),
+                          child: Text(
+                            _errorMessage!,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
                         )
                       else
                         const SizedBox(height: AppSpacing.md),

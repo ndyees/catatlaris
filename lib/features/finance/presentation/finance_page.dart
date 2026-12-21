@@ -113,7 +113,6 @@ class FinancePage extends ConsumerWidget {
     final added = await AppModal.show<bool>(
       context,
       title: 'Catat Pemasukan Lain',
-      subtitle: 'Pemasukan operasional di luar penjualan kasir (tidak menambah omzet POS).',
       body: const _OtherIncomeFormBody(),
     );
     if (added == true) {
@@ -228,13 +227,30 @@ class FinancePage extends ConsumerWidget {
                               label: 'Ekspor PDF',
                               icon: LucideIcons.fileText,
                               onPressed: () async {
-                                final store = await ref
-                                    .read(appDatabaseProvider)
-                                    .getStoreProfile();
-                                await FinanceExportService.printOrPreviewPdf(
-                                  summary: summary,
-                                  store: store,
-                                );
+                                try {
+                                  final store = await ref
+                                      .read(appDatabaseProvider)
+                                      .getStoreProfile();
+                                  final savedPath = await FinanceExportService
+                                      .exportPdfWithSaveDialog(
+                                    summary: summary,
+                                    store: store,
+                                    storage: ref.read(fileStorageServiceProvider),
+                                  );
+                                  if (context.mounted && savedPath != null) {
+                                    AppSnackbar.showSuccess(
+                                      context,
+                                      'Laporan PDF disimpan: $savedPath',
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    AppSnackbar.showError(
+                                      context,
+                                      'Gagal mengekspor PDF: $e',
+                                    );
+                                  }
+                                }
                               },
                             ),
                             PrimaryButton(

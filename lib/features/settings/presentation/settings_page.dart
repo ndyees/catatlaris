@@ -36,7 +36,6 @@ class SettingsPage extends ConsumerWidget {
 
     return ModuleScaffold(
       title: 'Pengaturan',
-      subtitle: 'Profil usaha, keamanan PIN, metode pembayaran, dan tampilan',
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
@@ -74,12 +73,6 @@ class SettingsPage extends ConsumerWidget {
                                 : StatusTone.neutral,
                           ),
                         ],
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Lindungi data kasir dan pembukuan dengan PIN 6 digit '
-                        'terenkripsi (PBKDF2). PIN tidak pernah dimasukkan ke file backup.',
-                        style: theme.textTheme.bodySmall,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       if (!auth.isPinEnabled)
@@ -138,7 +131,6 @@ class SettingsPage extends ConsumerWidget {
                             SecondaryButton(
                               label: 'Nonaktifkan PIN',
                               icon: LucideIcons.lockOpen,
-                              isDestructive: true,
                               onPressed: () async {
                                 final pin = await showVerifyCurrentPinDialog(
                                   context,
@@ -174,54 +166,64 @@ class SettingsPage extends ConsumerWidget {
                         Row(
                           children: [
                             Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Penguncian Otomatis (Auto-Lock)',
-                                    style: theme.textTheme.titleSmall,
-                                  ),
-                                  Text(
-                                    'Kunci aplikasi secara otomatis saat tidak aktif.',
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ],
+                              child: Text(
+                                'Penguncian Otomatis (Auto-Lock)',
+                                style: theme.textTheme.titleSmall,
                               ),
                             ),
-                            DropdownButton<int>(
-                              value: const [0, 1, 5, 15, 30]
-                                      .contains(auth.autoLockMinutes)
-                                  ? auth.autoLockMinutes
-                                  : 5,
-                              underline: const SizedBox.shrink(),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 1,
-                                  child: Text('1 menit'),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surface,
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusSm,
                                 ),
-                                DropdownMenuItem(
-                                  value: 5,
-                                  child: Text('5 menit'),
+                                border: Border.all(color: semantic.border),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<int>(
+                                  value: const [0, 1, 5, 15, 30]
+                                          .contains(auth.autoLockMinutes)
+                                      ? auth.autoLockMinutes
+                                      : 5,
+                                  focusColor: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(
+                                    AppSpacing.radiusSm,
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: 1,
+                                      child: Text('1 menit'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 5,
+                                      child: Text('5 menit'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 15,
+                                      child: Text('15 menit'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 30,
+                                      child: Text('30 menit'),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 0,
+                                      child: Text('Nonaktif'),
+                                    ),
+                                  ],
+                                  onChanged: (value) {
+                                    FocusManager.instance.primaryFocus
+                                        ?.unfocus();
+                                    if (value == null) return;
+                                    ref
+                                        .read(authControllerProvider.notifier)
+                                        .setAutoLockMinutes(value);
+                                  },
                                 ),
-                                DropdownMenuItem(
-                                  value: 15,
-                                  child: Text('15 menit'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 30,
-                                  child: Text('30 menit'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 0,
-                                  child: Text('Nonaktif'),
-                                ),
-                              ],
-                              onChanged: (value) {
-                                if (value == null) return;
-                                ref
-                                    .read(authControllerProvider.notifier)
-                                    .setAutoLockMinutes(value);
-                              },
+                              ),
                             ),
                           ],
                         ),
@@ -295,9 +297,7 @@ class SettingsPage extends ConsumerWidget {
                     color: semantic.textSecondary,
                   ),
                   title: const Text(AppConstants.appName),
-                  subtitle: const Text(
-                    'Versi ${AppConstants.appVersion} • Skema DB v${AppConstants.databaseSchemaVersion} • Mode Offline-First',
-                  ),
+                  subtitle: const Text('Versi ${AppConstants.appVersion}'),
                 ),
               ),
             ],
@@ -597,10 +597,6 @@ class _PaymentMethodsSection extends ConsumerWidget {
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(m.name),
-                      subtitle: Text(
-                        m.isDefault ? 'Metode utama' : m.type,
-                        style: theme.textTheme.bodySmall,
-                      ),
                       value: m.isActive,
                       onChanged: m.isDefault
                           ? null

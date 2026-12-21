@@ -62,10 +62,22 @@ class StatusBadge extends StatelessWidget {
     final semantic = context.semanticColors;
 
     final (Color fg, Color bg) = switch (tone) {
-      StatusTone.success => (semantic.success, semantic.successContainer),
-      StatusTone.warning => (semantic.warning, semantic.warningContainer),
-      StatusTone.danger => (semantic.danger, semantic.dangerContainer),
-      StatusTone.info => (semantic.info, semantic.infoContainer),
+      StatusTone.success => (
+          theme.colorScheme.primary,
+          semantic.brandWarmSurface,
+        ),
+      StatusTone.warning => (
+          theme.colorScheme.secondary,
+          semantic.brandWarmSurface,
+        ),
+      StatusTone.danger => (
+          theme.colorScheme.primary,
+          semantic.surfaceSubtle,
+        ),
+      StatusTone.info => (
+          theme.colorScheme.primary,
+          semantic.brandWarmSurface,
+        ),
       StatusTone.neutral => (
           semantic.textSecondary,
           semantic.surfaceSubtle,

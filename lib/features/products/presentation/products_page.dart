@@ -230,22 +230,25 @@ class _ProductsTab extends ConsumerWidget {
           child: productsAsync.when(
             loading: () => const AppLoadingState(message: 'Memuat daftar produk...'),
             error: (err, _) => AppErrorState(message: err.toString()),
-            data: (products) => SingleChildScrollView(
-              child: AppDataTable<ProductRecord>(
-                items: products,
-                emptyTitle: filter.searchQuery.isNotEmpty ||
-                        filter.categoryId != null ||
-                        filter.missingCostOnly
-                    ? 'Tidak ada produk yang cocok'
-                    : 'Belum ada produk',
-                emptySubtitle: filter.searchQuery.isNotEmpty ||
-                        filter.categoryId != null ||
-                        filter.missingCostOnly
-                    ? 'Coba ubah kata kunci pencarian atau reset filter.'
-                    : null,
-                emptyActionLabel: 'Tambah Produk',
-                onEmptyAction: openCreate,
-                onRowTap: openEdit,
+            data: (products) => products.isEmpty
+                ? AppEmptyState(
+                    title: filter.searchQuery.isNotEmpty ||
+                            filter.categoryId != null ||
+                            filter.missingCostOnly
+                        ? 'Tidak ada produk yang cocok'
+                        : 'Belum ada produk',
+                    subtitle: filter.searchQuery.isNotEmpty ||
+                            filter.categoryId != null ||
+                            filter.missingCostOnly
+                        ? 'Coba ubah kata kunci pencarian atau reset filter.'
+                        : null,
+                    actionLabel: 'Tambah Produk',
+                    onAction: openCreate,
+                  )
+                : SingleChildScrollView(
+                    child: AppDataTable<ProductRecord>(
+                      items: products,
+                      onRowTap: openEdit,
                 columns: [
                   AppTableColumn<ProductRecord>(
                     label: 'Produk',
@@ -476,8 +479,6 @@ class _CategoriesTab extends ConsumerWidget {
           return AppEmptyState(
             icon: LucideIcons.tags,
             title: 'Belum ada kategori',
-            subtitle:
-                'Kelompokkan menu seperti Makanan, Minuman, dan Camilan agar transaksi kasir lebih cepat.',
             actionLabel: 'Tambah Kategori',
             onAction: () => showCategoryFormDialog(context, ref),
           );
@@ -568,8 +569,6 @@ class _ModifiersTab extends ConsumerWidget {
           return AppEmptyState(
             icon: LucideIcons.slidersHorizontal,
             title: 'Belum ada grup modifier',
-            subtitle:
-                'Buat tambahan produk seperti Topping, Level Pedas, atau Pilihan Susu yang bisa dipakai ulang di berbagai menu.',
             actionLabel: 'Tambah Grup Modifier',
             onAction: () => showModifierGroupFormDialog(context, ref),
           );

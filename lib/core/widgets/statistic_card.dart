@@ -61,16 +61,8 @@ class StatisticCard extends StatelessWidget {
     final theme = Theme.of(context);
     final semantic = context.semanticColors;
 
-    final (Color accent, Color accentBg) = switch (tone) {
-      StatusTone.success => (semantic.success, semantic.successContainer),
-      StatusTone.warning => (semantic.warning, semantic.warningContainer),
-      StatusTone.danger => (semantic.danger, semantic.dangerContainer),
-      StatusTone.info => (semantic.info, semantic.infoContainer),
-      StatusTone.neutral => (
-          theme.colorScheme.primary,
-          theme.colorScheme.primaryContainer,
-        ),
-    };
+    final accent = theme.colorScheme.primary;
+    final accentBg = semantic.brandWarmSurface;
 
     return Card(
       clipBehavior: Clip.antiAlias,

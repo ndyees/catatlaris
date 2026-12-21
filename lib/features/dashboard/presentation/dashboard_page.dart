@@ -353,25 +353,21 @@ class _DashboardContent extends StatelessWidget {
             _QuickActionChipCard(
               icon: LucideIcons.shoppingBag,
               title: 'Kasir (POS)',
-              subtitle: 'Catat transaksi baru',
               onTap: () => context.go(AppRoutes.pos),
             ),
             _QuickActionChipCard(
               icon: LucideIcons.receiptText,
               title: 'Catat Pengeluaran',
-              subtitle: 'Bahan baku & operasional',
               onTap: () => context.go(AppRoutes.expenses),
             ),
             _QuickActionChipCard(
               icon: LucideIcons.calculator,
               title: 'Kalkulator Laba',
-              subtitle: 'Simulasi margin & BEP',
               onTap: () => context.go(AppRoutes.profitCalculator),
             ),
             _QuickActionChipCard(
               icon: LucideIcons.databaseBackup,
               title: 'Backup & Restore',
-              subtitle: 'Cadangkan data lokal',
               onTap: () => context.go(AppRoutes.backup),
             ),
           ],
@@ -607,8 +603,6 @@ class _TopProductsCard extends StatelessWidget {
               const AppEmptyState(
                 icon: LucideIcons.utensils,
                 title: 'Belum Ada Penjualan Produk',
-                subtitle:
-                    'Daftar menu terlaris akan otomatis terisi berdasarkan transaksi penjualan bersih.',
               )
             else
               ListView.separated(
@@ -694,9 +688,9 @@ class _LowStockCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
+                const Icon(
                   LucideIcons.triangleAlert,
-                  color: products.isEmpty ? semantic.success : semantic.warning,
+                  color: AppBrandColors.coffeeBrown,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
@@ -718,8 +712,6 @@ class _LowStockCard extends StatelessWidget {
               const AppEmptyState(
                 icon: LucideIcons.packageCheck,
                 title: 'Semua Stok Terpantau Aman',
-                subtitle:
-                    'Tidak ada produk terlacak yang berada di bawah batas stok minimum saat ini.',
               )
             else
               ListView.separated(
@@ -799,20 +791,18 @@ class _QuickActionChipCard extends StatelessWidget {
   const _QuickActionChipCard({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
-      width: 235,
+      width: 220,
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -825,27 +815,21 @@ class _QuickActionChipCard extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
+                    color: context.semanticColors.brandWarmSurface,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                   ),
                   child: Icon(
                     icon,
                     size: 19,
-                    color: theme.colorScheme.onPrimaryContainer,
+                    color: theme.colorScheme.primary,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: theme.textTheme.titleSmall),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleSmall,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],

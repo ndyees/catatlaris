@@ -449,6 +449,36 @@ abstract final class FinanceExportService {
     );
   }
 
+  /// Menyimpan file PDF langsung via dialog pilih lokasi sistem (tanpa popup Print Setup).
+  /// Mengembalikan path tujuan bila tersimpan, atau `null` bila pengguna membatalkan dialog.
+  static Future<String?> exportPdfWithSaveDialog({
+    required FinancialSummary summary,
+    required StoreProfileRecord? store,
+    required FileStorageService storage,
+  }) async {
+    final stamp = DateFormatter.formatFileTimestamp(DateTime.now());
+    final fileName = 'Laporan_Keuangan_$stamp.pdf';
+    final bytes = await generatePdfReportBytes(summary: summary, store: store);
+
+    try {
+      final savedUri = await FilePicker.saveFile(
+        dialogTitle: 'Simpan Laporan Keuangan PDF',
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: 'application/pdf',
+      );
+      if (savedUri == null) return null;
+      return savedUri.scheme == 'file'
+          ? savedUri.toFilePath()
+          : savedUri.toString();
+    } catch (_) {
+      final dir = await storage.getExportsDirectory();
+      final file = File(p.join(dir.path, fileName));
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    }
+  }
+
   /// Menyimpan file Excel via dialog pilih lokasi sistem (dengan fallback folder `exports/`).
   /// Mengembalikan path tujuan bila tersimpan, atau `null` bila pengguna membatalkan dialog.
   static Future<String?> exportExcelWithSaveDialog({

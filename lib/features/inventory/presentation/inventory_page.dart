@@ -36,10 +36,6 @@ final _stockMovementsProvider =
   return ref.watch(operationsDaoProvider).watchStockMovements();
 });
 
-final _invSettingsProvider = StreamProvider<InventorySettingRecord?>((ref) {
-  return ref.watch(operationsDaoProvider).watchInventorySettings();
-});
-
 /// Halaman Manajemen Inventori Opsional & Audit Trail Pergerakan Stok (PRD §7).
 class InventoryPage extends ConsumerStatefulWidget {
   const InventoryPage({super.key});
@@ -55,7 +51,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -81,10 +77,6 @@ class _InventoryPageState extends ConsumerState<InventoryPage>
                 text: 'Riwayat Pergerakan',
                 icon: Icon(LucideIcons.history, size: 18),
               ),
-              Tab(
-                text: 'Pengaturan Stok',
-                icon: Icon(LucideIcons.slidersHorizontal, size: 18),
-              ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -94,7 +86,6 @@ class _InventoryPageState extends ConsumerState<InventoryPage>
               children: const [
                 _StockProductsTab(),
                 _StockMovementsTab(),
-                _InventorySettingsTab(),
               ],
             ),
           ),
@@ -209,11 +200,12 @@ class _StockProductsTab extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Expanded(
-              child: SingleChildScrollView(
-                child: AppDataTable<ProductRecord>(
-                  items: filtered,
-                  emptyTitle: 'Belum ada produk',
-                  columns: [
+              child: filtered.isEmpty
+                  ? const AppEmptyState(title: 'Belum ada produk')
+                  : SingleChildScrollView(
+                      child: AppDataTable<ProductRecord>(
+                        items: filtered,
+                        columns: [
                     AppTableColumn<ProductRecord>(
                       label: 'Produk',
                       flex: 3,
@@ -488,13 +480,12 @@ class _StockMovementsTab extends ConsumerWidget {
     return movementsAsync.when(
       loading: () => const AppLoadingState(message: 'Memuat riwayat stok...'),
       error: (e, _) => AppErrorState(message: e.toString()),
-      data: (movements) => SingleChildScrollView(
-        child: AppDataTable<StockMovementRecord>(
-          items: movements,
-          emptyTitle: 'Belum ada pergerakan stok',
-          emptySubtitle:
-              'Setiap stok awal, penjualan, refund restock, dan penyesuaian stok akan tercatat otomatis di sini.',
-          columns: [
+      data: (movements) => movements.isEmpty
+          ? const AppEmptyState(title: 'Belum ada pergerakan stok')
+          : SingleChildScrollView(
+              child: AppDataTable<StockMovementRecord>(
+                items: movements,
+                columns: [
             AppTableColumn<StockMovementRecord>(
               label: 'Waktu',
               flex: 2,
@@ -580,72 +571,5 @@ class _StockMovementsTab extends ConsumerWidget {
       'refund_restock' => 'Restock Refund',
       _ => type,
     };
-  }
-}
-
-class _InventorySettingsTab extends ConsumerWidget {
-  const _InventorySettingsTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settingsAsync = ref.watch(_invSettingsProvider);
-
-    return settingsAsync.when(
-      loading: () => const AppLoadingState(),
-      error: (e, _) => AppErrorState(message: e.toString()),
-      data: (settings) {
-        if (settings == null) {
-          return const AppEmptyState(
-            title: 'Pengaturan belum tersedia',
-            subtitle: 'Buka ulang aplikasi untuk menginisialisasi pengaturan.',
-          );
-        }
-        final repo = ref.read(inventoryRepositoryProvider);
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(
-              children: [
-                Card(
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        title: const Text('Aktifkan Peringatan Stok Menipis'),
-                        subtitle: const Text(
-                          'Tampilkan produk dengan stok <= stok minimum pada Dashboard dan Inventori.',
-                        ),
-                        value: settings.enableLowStockAlerts,
-                        onChanged: (v) =>
-                            repo.updateSettings(enableLowStockAlerts: v),
-                      ),
-                      const Divider(),
-                      SwitchListTile(
-                        title: const Text('Izinkan Penjualan Saat Stok Kurang'),
-                        subtitle: const Text(
-                          'Jika nonaktif, transaksi kasir akan menolak penjualan produk terlacak saat stok tidak mencukupi.',
-                        ),
-                        value: settings.allowNegativeStock,
-                        onChanged: (v) =>
-                            repo.updateSettings(allowNegativeStock: v),
-                      ),
-                      const Divider(),
-                      SwitchListTile(
-                        title: const Text('Default Restock Saat Refund'),
-                        subtitle: const Text(
-                          'Opsi bawaan pengembalian stok untuk barang yang direfund.',
-                        ),
-                        value: settings.defaultRestockOnRefund,
-                        onChanged: (v) =>
-                            repo.updateSettings(defaultRestockOnRefund: v),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 }

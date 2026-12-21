@@ -707,8 +707,6 @@ class _ScenarioSimulationTabState extends State<_ScenarioSimulationTab> {
                         sim.profitDeltaPerUnit,
                         showPlusSign: true,
                       ),
-                      subtitle:
-                          'Margin: ${sim.current.marginPercent?.toStringAsFixed(1) ?? '-'}% → ${sim.simulated.marginPercent?.toStringAsFixed(1) ?? '-'}%',
                       icon: LucideIcons.arrowUpDown,
                       tone: sim.profitDeltaPerUnit >= 0
                           ? StatusTone.success
@@ -768,8 +766,6 @@ class _SimulationHistoryTab extends ConsumerWidget {
           return const AppEmptyState(
             icon: LucideIcons.calculator,
             title: 'Belum ada simulasi tersimpan',
-            subtitle:
-                'Simpan hasil simulasi laba atau BEP untuk membandingkan strategi harga di lain waktu.',
           );
         }
         return ListView.separated(

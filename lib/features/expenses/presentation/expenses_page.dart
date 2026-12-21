@@ -254,19 +254,22 @@ class ExpensesPage extends ConsumerWidget {
               loading: () =>
                   const AppLoadingState(message: 'Memuat pengeluaran...'),
               error: (e, _) => AppErrorState(message: e.toString()),
-              data: (items) => SingleChildScrollView(
-                child: AppDataTable<ExpenseRecord>(
-                  items: items,
-                  emptyTitle: 'Belum ada catatan pengeluaran',
-                  emptyActionLabel: 'Catat Pengeluaran',
-                  onEmptyAction: () =>
-                      _openForm(context, ref, categories: categories),
-                  onRowTap: (e) => _openForm(
-                    context,
-                    ref,
-                    categories: categories,
-                    existing: e,
-                  ),
+              data: (items) => items.isEmpty
+                  ? AppEmptyState(
+                      title: 'Belum ada catatan pengeluaran',
+                      actionLabel: 'Catat Pengeluaran',
+                      onAction: () =>
+                          _openForm(context, ref, categories: categories),
+                    )
+                  : SingleChildScrollView(
+                      child: AppDataTable<ExpenseRecord>(
+                        items: items,
+                        onRowTap: (e) => _openForm(
+                          context,
+                          ref,
+                          categories: categories,
+                          existing: e,
+                        ),
                   columns: [
                     AppTableColumn<ExpenseRecord>(
                       label: 'Pengeluaran',

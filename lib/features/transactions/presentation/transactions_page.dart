@@ -179,14 +179,19 @@ class TransactionsPage extends ConsumerWidget {
               loading: () =>
                   const AppLoadingState(message: 'Memuat riwayat transaksi...'),
               error: (e, _) => AppErrorState(message: e.toString()),
-              data: (sales) => SingleChildScrollView(
-                child: AppDataTable<SaleRecord>(
-                  items: sales,
-                  emptyTitle: 'Belum ada transaksi',
-                  emptyActionLabel: 'Buka Kasir',
-                  onEmptyAction: () => context.go(AppRoutes.pos),
-                  onRowTap: (sale) =>
-                      showTransactionDetailDialog(context, saleId: sale.id),
+              data: (sales) => sales.isEmpty
+                  ? AppEmptyState(
+                      title: 'Belum ada transaksi',
+                      actionLabel: 'Buka Kasir',
+                      onAction: () => context.go(AppRoutes.pos),
+                    )
+                  : SingleChildScrollView(
+                      child: AppDataTable<SaleRecord>(
+                        items: sales,
+                        onRowTap: (sale) => showTransactionDetailDialog(
+                          context,
+                          saleId: sale.id,
+                        ),
                   columns: [
                     AppTableColumn<SaleRecord>(
                       label: 'No. Struk & Waktu',

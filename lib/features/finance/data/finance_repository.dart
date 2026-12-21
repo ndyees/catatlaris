@@ -36,7 +36,7 @@ class FinanceRepository {
     final expenses = await dao.getExpensesInRange(startMs, endMs);
     final otherIncomes = await dao.getOtherIncomesInRange(startMs, endMs);
     final receivables = await dao.getTotalOutstandingReceivables();
-    final categories = await dao.watchExpenseCategories(activeOnly: false).first;
+    final categories = await dao.getExpenseCategories(activeOnly: false);
     final catNames = {for (final c in categories) c.id: c.name};
 
     return FinanceCalculator.calculate(

@@ -53,6 +53,19 @@ class OperationsDao extends DatabaseAccessor<AppDatabase>
         .watch();
   }
 
+  Future<List<ProductRecord>> getLowStockProducts() {
+    return (select(products)
+          ..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                t.isActive.equals(true) &
+                t.trackStock.equals(true) &
+                t.currentStock.isSmallerOrEqual(t.minStock),
+          )
+          ..orderBy([(t) => OrderingTerm.asc(t.currentStock)]))
+        .get();
+  }
+
   Stream<List<StockMovementRecord>> watchStockMovements({String? productId}) {
     final query = select(stockMovements)
       ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);

@@ -95,3 +95,17 @@ Semua perubahan penting pada proyek **Catat Laris** dicatat di dokumen ini berda
   - Backup otomatis saat aplikasi aktif (`runAutoBackupIfDue`) + pemangkasan retensi (`pruneOldAutoBackups`) serta hook non-blocking di `CatatLarisApp`.
 - `BackupPage` (`lib/features/backup/presentation/backup_page.dart`): backup manual (lokasi default atau pilih folder via `FilePicker.pickDirectory`), toggle enkripsi AES-256-GCM, pengaturan auto-backup (1/3/7 hari), alur restore dengan dialog saran backup pengaman pra-restore terlebih dahulu (PRD §8), modal passphrase untuk arsip terenkripsi, ringkasan manifest terverifikasi, dan riwayat `backup_history`.
 - Pengujian Phase 10 & 11: `flutter analyze` **0 issues**, `flutter test` **60/60 passed** tanpa regresi.
+
+## [0.7.0-phase12-13] - 2026-12-21
+
+### Added — Phase 12 (Feedback System)
+- `FeedbackCategory`, `ConnectivityChecker`/`DeviceConnectivityChecker` (`connectivity_plus`), dan `FeedbackRemoteClient`/`SupabaseFeedbackRemoteClient` (`lib/features/feedback/domain/feedback_models.dart`): integrasi Supabase online-only yang diinisialisasi secara *lazy* dari `--dart-define=SUPABASE_URL` & `--dart-define=SUPABASE_ANON_KEY` sehingga tidak pernah menghambat modul offline.
+- `FeedbackRepository` (`lib/features/feedback/data/feedback_repository.dart`): validasi ketat judul (3–160 karakter) & deskripsi (10–4000 karakter), simpan/edit/hapus draf lokal di SQLite (`feedback_drafts`), deteksi offline dengan pesan jelas, lampiran screenshot opsional, metadata versi & platform otomatis, serta kirim ulang draf saat kembali online.
+- `FeedbackPage` (`lib/features/feedback/presentation/feedback_page.dart`): banner status konektivitas/konfigurasi server, formulir 5 kategori PRD (`Kritik`, `Saran`, `Keluhan`, `Laporan Bug`, `Permintaan Fitur`), pemilih screenshot opsional, serta daftar draf & riwayat pengiriman lokal.
+
+### Added — Phase 13 (Dashboard & Reporting)
+- `DashboardSnapshot`, `DailyTrendPoint`, `TopSellingProduct` (`lib/features/dashboard/domain/dashboard_models.dart`) dan `DashboardRepository` (`lib/features/dashboard/data/dashboard_repository.dart`): agregasi data riil 100% dari SQLite menggunakan `FinanceRepository` sebagai single source of truth.
+- `HideFinancialAmountsController`: toggle privasi sembunyikan/tampilkan nominal Rupiah (`Rp ••••••`) yang persisten pada `app_settings`.
+- `DashboardPage` (`lib/features/dashboard/presentation/dashboard_page.dart`): 6 KPI hari ini (Omzet Bersih, Pembayaran Diterima terpisah dari omzet, Total Sisa Tagihan, Pengeluaran, Estimasi Laba Bersih + banner kelengkapan data modal parsial, Peringatan Stok), grafik tren 7 hari `fl_chart`, Top 5 Produk Terlaris (net setelah refund), daftar stok menipis, dan akses cepat operasional.
+- Optimasi DAO: penambahan query langsung `.get()` (`getLowStockProducts` pada `OperationsDao` dan `getExpenseCategories` pada `FinanceDao`) untuk efisiensi dan stabilitas penuh di lingkungan pengujian.
+- Pengujian Phase 12 & 13: `flutter analyze` **0 issues**, `flutter test` **65/65 passed** tanpa regresi.

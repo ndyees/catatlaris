@@ -38,6 +38,20 @@ class FinanceDao extends DatabaseAccessor<AppDatabase> with _$FinanceDaoMixin {
     return query.watch();
   }
 
+  Future<List<ExpenseCategoryRecord>> getExpenseCategories({
+    bool activeOnly = true,
+  }) {
+    final query = select(expenseCategories)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.sortOrder),
+        (t) => OrderingTerm.asc(t.name),
+      ]);
+    if (activeOnly) {
+      query.where((t) => t.isActive.equals(true));
+    }
+    return query.get();
+  }
+
   Future<void> insertExpenseCategory(ExpenseCategoriesCompanion companion) {
     return into(expenseCategories).insert(companion);
   }

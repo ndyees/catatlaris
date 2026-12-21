@@ -65,3 +65,15 @@ Semua perubahan penting pada proyek **Catat Laris** dicatat di dokumen ini berda
 - `RefundCalculator` (`lib/features/refunds/domain/refund_models.dart`) & `RefundRepository` (`lib/features/refunds/data/refund_repository.dart`): refund penuh dan parsial berulang secara atomik dengan validasi batas qty, batas nilai transaksi, batas pembayaran diterima (PRD §6.2 Aturan 8), pembaruan sisa tagihan otomatis (Aturan 9), proteksi transaksi asal tidak dihapus, serta restock opsional ke `stock_movements` bila barang layak jual.
 - `RefundDialog` (`refund_dialog.dart`) & `TransactionDetailDialog` (`transaction_detail_dialog.dart`) terintegrasi penuh dengan Riwayat Transaksi.
 - Pengujian Phase 6 & 7: `flutter analyze` **0 issues**, `flutter test` **44/44 passed** tanpa regresi.
+
+## [0.5.0-phase8-9] - 2026-12-21
+
+### Added — Phase 8 (Financial Management & Expenses)
+- `FinanceCalculator` (`lib/features/finance/domain/finance_models.dart`) & `FinanceRepository` (`lib/features/finance/data/finance_repository.dart`): pembukuan sederhana UMKM dengan pemisahan Omzet vs Pembayaran Diterima, pengurangan Omzet berdasarkan tanggal refund, perhitungan HPP berbasis snapshot (harga modal `NULL` tidak dianggap 0) beserta indikator persentase kelengkapan data modal, Laba Kotor, Pengeluaran Operasional, Estimasi Laba Bersih, Margin (`null` / "Tidak tersedia" jika omzet `<= 0`), serta Pemasukan Lain.
+- `FinanceExportService` (`lib/features/finance/data/finance_export_service.dart`): ekspor laporan keuangan ke PDF A4 (`pdf`/`printing`) dan Excel `.xlsx` 3 sheet (`Ringkasan`, `Pengeluaran`, `Riwayat Keuangan`).
+- `FinancePage` (`lib/features/finance/presentation/finance_page.dart`) & `ExpensesPage` (`lib/features/expenses/presentation/expenses_page.dart`): filter Hari Ini / Minggu Ini / Bulan Ini / Periode Khusus, CRUD pengeluaran operasional, catat pemasukan lain, breakdown kategori, dan buku riwayat keuangan kronologis.
+
+### Added — Phase 9 (Inventory Management)
+- `InventoryRepository` (`lib/features/inventory/data/inventory_repository.dart`): toggle pelacakan stok opsional per produk, `stock_in`, `stock_out`, `adjustment` (stok opname), pengaturan stok minimum, dan `inventory_settings`.
+- `InventoryPage` (`lib/features/inventory/presentation/inventory_page.dart`): 3 tab (`Stok Produk`, `Riwayat Pergerakan`, `Pengaturan Stok`) lengkap dengan peringatan stok menipis/habis dan audit trail `stock_movements`.
+- Pengujian Phase 8 & 9: `flutter analyze` **0 issues**, `flutter test` **49/49 passed** tanpa regresi.

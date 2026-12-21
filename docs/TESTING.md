@@ -1,0 +1,34 @@
+# Testing & Quality Assurance Log — Catat Laris
+
+Dokumen ini mencatat strategi pengujian, cakupan test, serta hasil aktual `flutter analyze` dan `flutter test` pada setiap fase pengembangan.
+
+---
+
+## 1. Piramida Pengujian
+
+1. **Unit Tests (`test/unit/`):**
+   - Formatter Rupiah & tanggal, validator input, ID/invoice generator.
+   - Kriptografi PIN (PBKDF2-HMAC-SHA256) & AES-256-GCM Backup.
+   - Kalkulasi POS, pembayaran lunas/belum lunas/sebagian, pembayaran lanjutan, kembalian.
+   - Kalkulasi Refund penuh & parsial (termasuk batas pada transaksi belum lunas/sebagian).
+   - Kalkulasi Pembukuan Sederhana (Omzet, HPP snapshot & kelengkapan modal, Laba Kotor, Estimasi Laba Bersih, Margin).
+   - Kalkulator Laba & BEP.
+   - Integrasi stok & `stock_movements`.
+2. **Database Integration Tests (`test/database/`):**
+   - Inisialisasi SQLite in-memory via Drift, `PRAGMA foreign_keys = ON`, migrasi, transaksi atomik, dan persistensi data.
+3. **Widget Tests (`test/widget/`):**
+   - Adaptive shell (desktop & mobile breakpoints), Design System components, Dashboard, Kasir, Form Produk, Riwayat Transaksi, Rekap Keuangan, PIN Lock Screen.
+4. **End-to-End Flow Integration Tests (`test/integration/`):**
+   - Checkout -> Pembayaran Lanjutan -> Refund -> Rekap Keuangan -> Backup & Restore.
+
+---
+
+## 2. Riwayat Eksekusi Pengujian
+
+*(Akan diperbarui otomatis setelah Phase 1 dan setiap fase berikutnya selesai dijalankan.)*
+
+| Fase | Tanggal | `flutter analyze` | `flutter test` | Catatan |
+|---|---|---|---|---|
+| Phase 0 | 2026-12-21 | Belum berlaku (pre-scaffold) | Belum berlaku | Audit lingkungan selesai; Visual Studio & Android SDK belum terpasang |
+| Phase 1 | 2026-12-21 | **0 issues** (8.5s) | **14 / 14 passed** (6s) | 9 unit tests (`core_utils_test`), 3 SQLite/Drift DB tests (`app_database_test`), 2 adaptive shell widget tests (`widget_test`, desktop 1280px & mobile 390px) |
+| Phase 2 & 3 | 2026-12-21 | **0 issues** (9.8s) | **24 / 24 passed** (2s) | 9 unit tests (`core_utils_test`), 7 full-schema/FK/CHECK/snapshot/atomic-rollback/file-persistence DB tests (`app_database_test`), 6 Design System widget tests (`design_system_test`), 2 adaptive shell widget tests (`widget_test`) |

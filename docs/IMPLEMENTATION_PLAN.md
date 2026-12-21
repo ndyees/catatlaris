@@ -1,0 +1,63 @@
+# Implementation Plan & Roadmap — Catat Laris
+
+**Acuan:** [PRD Catat Laris v1.1](../prd.md) & Master Prompt Development  
+**Strategi:** Pengembangan bertahap (Phase 0 – Phase 14) dengan gerbang kualitas (*Definition of Done*) di setiap fase.
+
+---
+
+## 1. Status Progres Fase
+
+| Fase | Nama Fase | Status | Output Utama |
+|---|---|---|---|
+| **Phase 0** | Project Audit & Planning | **Done** | Audit proyek, `PROJECT_ANALYSIS.md`, `IMPLEMENTATION_PLAN.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `ERD.md`, `BUSINESS_RULES.md` |
+| **Phase 1** | Foundation & Architecture | **Done** | Scaffold Flutter 3.50.3, struktur Feature-First Clean Architecture (15 modul), Riverpod 3.5, GoRouter 18.2, Theme Light/Dark resmi Catat Laris, Drift 2.36 + SQLite WAL/PRAGMA & migration harness, Logger ter-redaksi, Errors, Utils, Adaptive Shell, `flutter analyze` 0 issues, 14 tests lulus |
+| **Phase 2** | UI/UX & Design System | **Done** | 10 modul komponen reusable (`PrimaryButton`, `SecondaryButton`, `AppInputField`, `AppCurrencyInputField`, `AppSearchField`, `ProductCard`, `StatisticCard`, `StatusBadge`, `AppDataTable` adaptif desktop/mobile, `AppModal`, `AppConfirmationDialog`, `AppBottomSheet`, `AppEmptyState`, `AppLoadingState`, `AppErrorState`, `AppInfoBanner`, `AppSnackbar`), App Launcher Icons Windows/Android/iOS dari `icon.png` |
+| **Phase 3** | Database & Data Model | **Done** | 20 tabel wajib PRD + 3 tabel pendukung (`payment_methods`, `other_incomes`, `feedback_drafts`) di Drift, foreign keys (`ON DELETE RESTRICT` untuk histori), `CHECK` constraints, indeks performa, 4 DAO modular (`CatalogDao`, `SalesDao`, `FinanceDao`, `OperationsDao`), seed default PRD, persistensi file & `VACUUM INTO` snapshot teruji |
+| **Phase 4** | Authentication & Security | **Next** | Setup PIN 6-digit, PBKDF2-HMAC-SHA256 + salt, Flutter Secure Storage, verifikasi PIN, ganti PIN, rate limiting/lockout, auto-lock inactivity timer, Recovery Key offline, Pengaturan Keamanan |
+| **Phase 5** | Product Management | Pending | CRUD Produk & Kategori, foto produk lokal (path relatif), harga modal opsional (`NULL`), Varian produk, Modifier Group & Items, pencarian & filter, status aktif/nonaktif |
+| **Phase 6** | Point of Sale (Kasir) | Pending | Katalog cepat, filter kategori, pencarian, keranjang, varian/modifier selector, diskon item & transaksi, biaya tambahan, catatan, tipe pesanan (dine-in/takeaway/delivery), pembayaran Lunas/Belum Lunas/Sebagian, pembayaran lanjutan, perhitungan kembalian, transaksi atomik, struk PDF/share, riwayat transaksi |
+| **Phase 7** | Refund Management | Pending | Refund penuh & parsial dari riwayat transaksi, pilih item & qty, validasi batas transaksi & pembayaran diterima, update sisa tagihan, alasan & metode refund, kebijakan restock barang, riwayat refund |
+| **Phase 8** | Financial Management | Pending | Pembukuan sederhana (Omzet kotor/bersih, pembayaran diterima, piutang, HPP snapshot, kelengkapan data modal, laba kotor, pengeluaran, pemasukan lain, estimasi laba bersih, margin), CRUD Pengeluaran & Kategori, filter tanggal (harian/mingguan/bulanan/khusus), ekspor PDF & Excel (`.xlsx`) |
+| **Phase 9** | Inventory Management | Pending | Toggle pelacakan stok per produk, stok awal, tambah/kurang/penyesuaian stok manual, riwayat `stock_movements`, stok minimum, peringatan stok menipis, integrasi atomik dengan POS & Refund |
+| **Phase 10** | Profit Calculator | Pending | Kalkulator laba per produk, margin, harga jual target, estimasi keuntungan harian, BEP (unit & nominal), simulasi skenario harga/biaya, simpan riwayat `profit_calculations` (terpisah dari laporan aktual) |
+| **Phase 11** | Backup & Restore | Pending | Backup manual & otomatis saat aktif, arsip ZIP (`manifest.json` + SHA-256 + DB `VACUUM INTO` + `photos/`), opsi enkripsi AES-256-GCM, riwayat backup, pre-restore backup prompt, validasi checksum & versi skema, atomic restore & rollback |
+| **Phase 12** | Feedback System | Pending | Modul Kritik & Saran (Kritik, Saran, Keluhan, Bug, Feature Request), lampiran screenshot opsional, metadata versi & platform, simpan draf offline di SQLite, cek konektivitas internet, integrasi Supabase via `--dart-define` |
+| **Phase 13** | Dashboard & Reporting | Pending | Integrasi data riil SQLite ke Dashboard (identitas toko, omzet hari ini, jumlah transaksi, pembayaran diterima, sisa tagihan, pengeluaran, estimasi keuntungan + status modal, produk terlaris, peringatan stok, grafik tren `fl_chart`, toggle sembunyikan nominal) |
+| **Phase 14** | Testing & Quality Assurance | Pending | Unit tests lengkap (omzet, HPP, laba, margin, BEP, pembayaran sebagian, refund, stok), Widget tests (Dashboard, Kasir, Produk, Riwayat, Keuangan, PIN), Integration tests alur penuh, `flutter analyze`, `flutter test`, panduan build lintas platform, finalisasi dokumentasi `TESTING.md` & `CHANGELOG.md` |
+
+---
+
+## 2. Urutan Implementasi & Ketergantungan Antar Modul
+
+```text
+Phase 0 (Audit & Specs)
+   └── Phase 1 (Foundation: Flutter + Riverpod + GoRouter + Drift Core + Shell)
+          └── Phase 2 (Design System & Reusable Components)
+                 └── Phase 3 (Full Drift Schema: 23 Tables + DAOs + Seeds)
+                        ├── Phase 4 (PIN Security & Store/App Settings)
+                        ├── Phase 5 (Categories, Products, Variants, Modifiers)
+                        │      └── Phase 9 (Inventory Core & Stock Movements)
+                        │             └── Phase 6 (POS & Payments)
+                        │                    └── Phase 7 (Refund Management)
+                        │                           └── Phase 8 (Finance, Expenses, PDF/Excel)
+                        │                                  └── Phase 13 (Dashboard Integration)
+                        ├── Phase 10 (Profit Calculator)
+                        ├── Phase 11 (Backup & Restore)
+                        └── Phase 12 (Feedback System via Supabase)
+                               └── Phase 14 (Comprehensive QA, Tests & Polish)
+```
+
+> **Catatan Urutan Cerdas:** Meskipun inventori terdaftar pada Phase 9, kontrak domain `StockService` dan tabel `stock_movements` sudah hadir sejak Phase 3 sehingga integrasi atomik pada POS (Phase 6) dan Refund (Phase 7) berjalan mulus, lalu UI manajemen inventori lengkap dibangun di Phase 9.
+
+---
+
+## 3. Checklist Definition of Done (Per Fitur / Fase)
+
+Setiap fase hanya boleh ditandai **Done** apabila seluruh kriteria terpenuhi:
+- [ ] Antarmuka adaptif desktop (Windows) & mobile (Android/iOS) selesai dibuat.
+- [ ] Business logic mengikuti [BUSINESS_RULES.md](./BUSINESS_RULES.md) dan PRD v1.1 tanpa pelanggaran.
+- [ ] Database SQLite/Drift terintegrasi dengan transaksi atomik untuk operasi terkait.
+- [ ] Validasi input aktif (nominal >= 0, qty > 0, batas refund, integritas referensi).
+- [ ] Tersedia loading state, empty state, error state, dan feedback aksi yang jelas.
+- [ ] Pengujian unit/widget terkait lulus (`flutter test`) dan `flutter analyze` bebas error.
+- [ ] Dokumentasi (`IMPLEMENTATION_PLAN.md`, `CHANGELOG.md`, `TESTING.md`) diperbarui.

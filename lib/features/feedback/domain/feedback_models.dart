@@ -154,20 +154,13 @@ class SupabaseFeedbackRemoteClient implements FeedbackRemoteClient {
         'platform': platform,
       };
 
-      final response = await client
-          .from('app_feedback')
-          .insert(payload)
-          .select('id, created_at')
-          .maybeSingle();
-
-      final remoteId = response?['id']?.toString() ?? clientDraftId;
-      final createdAtRaw = response?['created_at']?.toString();
-      final sentAt = (createdAtRaw != null ? DateTime.tryParse(createdAtRaw) : null) ??
-          DateTime.now();
+      // Gunakan insert tanpa `.select()` agar kompatibel dengan RLS policy
+      // INSERT-only untuk role `anon` pada `docs/supabase_feedback_schema.sql`.
+      await client.from('app_feedback').insert(payload);
 
       return FeedbackSubmissionResult(
-        remoteId: remoteId,
-        sentAt: sentAt,
+        remoteId: clientDraftId,
+        sentAt: DateTime.now(),
         screenshotUrl: screenshotUrl,
       );
     } on PostgrestException catch (e) {

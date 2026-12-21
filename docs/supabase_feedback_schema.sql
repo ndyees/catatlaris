@@ -18,7 +18,12 @@ create table if not exists public.app_feedback (
 
 alter table public.app_feedback enable row level security;
 
+-- Berikan izin tabel level-SQL untuk role `anon` (wajib selain RLS policy)
+grant usage on schema public to anon;
+grant insert on table public.app_feedback to anon;
+
 -- Hanya izinkan INSERT dari anon key (tidak mengizinkan membaca masukan pengguna lain)
+drop policy if exists "Allow anonymous feedback insert" on public.app_feedback;
 create policy "Allow anonymous feedback insert"
   on public.app_feedback
   for insert

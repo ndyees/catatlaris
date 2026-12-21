@@ -31,9 +31,13 @@ class _CatatLarisAppState extends ConsumerState<CatatLarisApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    Future.microtask(() {
       if (mounted) {
         unawaited(ref.read(authControllerProvider.notifier).initialize());
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
         unawaited(_maybeRunAutoBackup());
       }
     });
@@ -75,6 +79,9 @@ class _CatatLarisAppState extends ConsumerState<CatatLarisApp>
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final isAuthInitialized = ref.watch(
+      authControllerProvider.select((s) => s.isInitialized),
+    );
 
     return Listener(
       behavior: HitTestBehavior.translucent,
@@ -97,6 +104,36 @@ class _CatatLarisAppState extends ConsumerState<CatatLarisApp>
           GlobalCupertinoLocalizations.delegate,
         ],
         routerConfig: router,
+        builder: (context, child) {
+          if (!isAuthInitialized) {
+            return const _StartupSplashScreen();
+          }
+          return child ?? const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+}
+
+/// Layar pembuka singkat saat status kunci PIN sedang dimuat dari penyimpanan aman
+/// agar isi Dashboard tidak pernah terlihat sekilas sebelum LockScreen tampil.
+class _StartupSplashScreen extends StatelessWidget {
+  const _StartupSplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Image.asset(
+            'assets/images/logo.png',
+            width: 84,
+            height: 84,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ),
       ),
     );
   }

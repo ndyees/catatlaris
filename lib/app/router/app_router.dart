@@ -30,7 +30,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: AppRoutes.dashboard,
+    initialLocation: isLocked ? AppRoutes.lock : AppRoutes.dashboard,
     redirect: (context, state) {
       final goingToLock = state.uri.path == AppRoutes.lock;
       if (isLocked && !goingToLock) {
@@ -45,7 +45,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.lock,
         name: 'lock',
-        builder: (context, state) => const LockScreen(),
+        pageBuilder: (context, state) => const NoTransitionPage(
+          child: LockScreen(),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -57,37 +59,51 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.dashboard,
                 name: 'dashboard',
-                builder: (context, state) => const DashboardPage(),
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: DashboardPage(),
+                ),
               ),
               GoRoute(
                 path: AppRoutes.products,
                 name: 'products',
-                builder: (context, state) => const ProductsPage(),
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: ProductsPage(),
+                ),
               ),
               GoRoute(
                 path: AppRoutes.transactions,
                 name: 'transactions',
-                builder: (context, state) => const TransactionsPage(),
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: TransactionsPage(),
+                ),
               ),
               GoRoute(
                 path: AppRoutes.expenses,
                 name: 'expenses',
-                builder: (context, state) => const ExpensesPage(),
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: ExpensesPage(),
+                ),
               ),
               GoRoute(
                 path: AppRoutes.inventory,
                 name: 'inventory',
-                builder: (context, state) => const InventoryPage(),
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: InventoryPage(),
+                ),
               ),
               GoRoute(
                 path: AppRoutes.backup,
                 name: 'backup',
-                builder: (context, state) => const BackupPage(),
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: BackupPage(),
+                ),
               ),
               GoRoute(
                 path: AppRoutes.settings,
                 name: 'settings',
-                builder: (context, state) => const SettingsPage(),
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: SettingsPage(),
+                ),
               ),
             ],
           ),

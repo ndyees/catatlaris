@@ -407,8 +407,6 @@ class _BackupPageState extends ConsumerState<BackupPage> {
 
     return ModuleScaffold(
       title: 'Backup & Restore',
-      subtitle:
-          'Pencadangan lokal ZIP (database + foto), checksum SHA-256, dan enkripsi AES-256',
       actions: [
         SecondaryButton(
           label: 'Restore Backup',
@@ -426,14 +424,6 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const AppInfoBanner(
-                  title: 'Keamanan Data & Privasi PIN',
-                  message:
-                      'Backup mencakup database SQLite bersih dan seluruh foto produk. '
-                      'PIN aplikasi dan Kode Pemulihan TIDAK pernah disertakan ke dalam file backup.',
-                  tone: StatusTone.info,
-                ),
-                const SizedBox(height: 16),
                 if (isWide)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,17 +483,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                     ),
                   ),
                 ),
-                const StatusBadge(
-                  label: 'SHA-256 Verified',
-                  tone: StatusTone.success,
-                  icon: LucideIcons.shieldCheck,
-                ),
               ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Buat arsip ZIP terverifikasi yang dapat disimpan di folder perangkat atau dipindahkan ke media penyimpanan lain.',
-              style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 16),
             Container(
@@ -556,7 +536,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               ),
             ),
             const SizedBox(height: 14),
-            SwitchListTile.adaptive(
+            SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Enkripsi File Backup (AES-256-GCM)'),
               subtitle: const Text(
@@ -704,21 +684,10 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                         ),
                       ),
                     ),
-                    StatusBadge(
-                      label: settings.enabled ? 'Aktif' : 'Nonaktif',
-                      tone: settings.enabled
-                          ? StatusTone.success
-                          : StatusTone.neutral,
-                    ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Berjalan otomatis di folder internal aplikasi ketika aplikasi dibuka dan interval tercapai (maks. ${settings.retentionCount} file otomatis disimpan).',
-                  style: theme.textTheme.bodySmall,
-                ),
                 const SizedBox(height: 12),
-                SwitchListTile.adaptive(
+                SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Aktifkan Backup Otomatis'),
                   value: settings.enabled,
@@ -747,14 +716,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  settings.lastAutoBackupAt == null
-                      ? 'Auto-backup terakhir: Belum pernah berjalan'
-                      : 'Auto-backup terakhir: ${DateFormatter.formatDateTime(settings.lastAutoBackupAt!)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 SecondaryButton(
                   label: 'Cek & Jalankan Jika Jatuh Tempo',
                   icon: LucideIcons.play,
@@ -794,12 +756,6 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Memulihkan database dan foto produk dari arsip .clbackup atau .clbackup.enc. '
-              'Setiap file diverifikasi checksum SHA-256 & versi skema sebelum diterapkan.',
-              style: theme.textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
             SecondaryButton(

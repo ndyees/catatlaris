@@ -67,7 +67,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
 
     return ModuleScaffold(
       title: 'Produk & Kategori',
-      subtitle: 'Kelola menu kuliner, harga modal opsional, varian, dan modifier',
       actions: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -195,11 +194,6 @@ class _ProductsTab extends ConsumerWidget {
               onSelectionChanged: (sel) =>
                   filterNotifier.setActiveFilter(sel.first),
             ),
-            FilterChip(
-              label: const Text('Modal belum diisi'),
-              selected: filter.missingCostOnly,
-              onSelected: filterNotifier.setMissingCostOnly,
-            ),
           ],
         ),
         if (categories.isNotEmpty) ...[
@@ -248,7 +242,7 @@ class _ProductsTab extends ConsumerWidget {
                         filter.categoryId != null ||
                         filter.missingCostOnly
                     ? 'Coba ubah kata kunci pencarian atau reset filter.'
-                    : 'Tambahkan menu kuliner pertama Anda. Harga modal boleh dikosongkan dan diisi nanti.',
+                    : null,
                 emptyActionLabel: 'Tambah Produk',
                 onEmptyAction: openCreate,
                 onRowTap: openEdit,

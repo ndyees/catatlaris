@@ -44,18 +44,9 @@ class _ProfitCalculatorPageState extends ConsumerState<ProfitCalculatorPage>
   Widget build(BuildContext context) {
     return ModuleScaffold(
       title: 'Kalkulator Laba',
-      subtitle: 'Simulasi margin, target harga jual, keuntungan harian, dan BEP',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const AppInfoBanner(
-            tone: StatusTone.info,
-            title: 'Mode Simulasi — Bukan Laporan Aktual',
-            message:
-                'Seluruh hasil perhitungan di halaman ini adalah simulasi perencanaan '
-                'dan terpisah dari data penjualan atau laporan keuangan aktual.',
-          ),
-          const SizedBox(height: AppSpacing.sm),
           TabBar(
             controller: _tabController,
             isScrollable: true,
@@ -299,9 +290,6 @@ class _ProductProfitTabState extends ConsumerState<_ProductProfitTab> {
                       value: profitRes.marginPercent != null
                           ? '${profitRes.marginPercent!.toStringAsFixed(1)}%'
                           : 'Tidak tersedia',
-                      subtitle: profitRes.markupPercent != null
-                          ? 'Markup ${profitRes.markupPercent!.toStringAsFixed(1)}%'
-                          : null,
                       icon: LucideIcons.percent,
                       tone: StatusTone.info,
                     ),
@@ -315,7 +303,6 @@ class _ProductProfitTabState extends ConsumerState<_ProductProfitTab> {
                       tone: dailyRes.dailyNetProfit >= 0
                           ? StatusTone.success
                           : StatusTone.danger,
-                      subtitle: 'Omzet ${CurrencyFormatter.format(dailyRes.dailyRevenue)}',
                     ),
                   ),
                   SizedBox(

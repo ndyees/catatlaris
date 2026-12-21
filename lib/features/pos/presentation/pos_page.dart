@@ -107,7 +107,6 @@ class PosPage extends ConsumerWidget {
 
     return ModuleScaffold(
       title: 'Kasir (POS)',
-      subtitle: 'Pilih menu, atur keranjang, dan catat pembayaran',
       padding: EdgeInsets.zero,
       actions: [
         SecondaryButton(
@@ -221,8 +220,6 @@ class _PosCatalogPane extends ConsumerWidget {
                   return AppEmptyState(
                     icon: LucideIcons.utensilsCrossed,
                     title: 'Belum ada produk aktif',
-                    subtitle:
-                        'Tambahkan menu pada halaman Produk & Kategori untuk mulai mencatat transaksi.',
                     actionLabel: 'Kelola Produk',
                     onAction: () => context.go(AppRoutes.products),
                   );
@@ -367,7 +364,6 @@ class _PosCartPanel extends ConsumerWidget {
                 ? const AppEmptyState(
                     icon: LucideIcons.shoppingBag,
                     title: 'Keranjang kosong',
-                    subtitle: 'Ketuk menu di katalog untuk menambahkan ke pesanan.',
                   )
                 : ListView.separated(
                     padding: const EdgeInsets.all(AppSpacing.sm),

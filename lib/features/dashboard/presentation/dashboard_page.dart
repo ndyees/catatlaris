@@ -145,15 +145,6 @@ class _StoreHeaderCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${store?.businessType ?? 'UMKM Kuliner'} • Mode Offline-First Aktif',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: semantic.textSecondary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
                       ],
                     ),
                   ),
@@ -215,14 +206,6 @@ class _DashboardContent extends StatelessWidget {
     final summary = snapshot.todaySummary;
     final theme = Theme.of(context);
 
-    final marginText = summary.netProfitMarginPercent == null
-        ? 'Margin: Tidak tersedia'
-        : 'Margin: ${summary.netProfitMarginPercent!.toStringAsFixed(1)}%';
-
-    final omzetSubtitle = summary.salesRefundTotal > 0
-        ? '${summary.transactionCount} transaksi • Refund ${_rp(summary.salesRefundTotal)}'
-        : '${summary.transactionCount} transaksi hari ini';
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -258,7 +241,6 @@ class _DashboardContent extends StatelessWidget {
               StatisticCard(
                 label: 'Omzet Bersih Hari Ini',
                 value: _rp(summary.netSales),
-                subtitle: omzetSubtitle,
                 icon: LucideIcons.trendingUp,
                 tone: StatusTone.success,
                 onTap: () => context.go(AppRoutes.finance),
@@ -266,7 +248,6 @@ class _DashboardContent extends StatelessWidget {
               StatisticCard(
                 label: 'Pembayaran Diterima',
                 value: _rp(summary.paymentsReceived),
-                subtitle: 'Arus kas masuk hari ini (terpisah dari omzet)',
                 icon: LucideIcons.banknote,
                 tone: StatusTone.info,
                 onTap: () => context.go(AppRoutes.transactions),
@@ -274,9 +255,6 @@ class _DashboardContent extends StatelessWidget {
               StatisticCard(
                 label: 'Total Sisa Tagihan',
                 value: _rp(summary.outstandingReceivables),
-                subtitle: snapshot.unpaidOrPartialSaleCount > 0
-                    ? '${snapshot.unpaidOrPartialSaleCount} transaksi belum lunas / sebagian'
-                    : 'Semua transaksi lunas',
                 icon: LucideIcons.clock,
                 tone: summary.outstandingReceivables > 0
                     ? StatusTone.warning
@@ -286,7 +264,6 @@ class _DashboardContent extends StatelessWidget {
               StatisticCard(
                 label: 'Pengeluaran Hari Ini',
                 value: _rp(summary.operatingExpenses),
-                subtitle: '${summary.expenses.length} catatan pengeluaran',
                 icon: LucideIcons.receiptText,
                 tone: summary.operatingExpenses > 0
                     ? StatusTone.danger
@@ -296,9 +273,6 @@ class _DashboardContent extends StatelessWidget {
               StatisticCard(
                 label: 'Estimasi Laba Bersih',
                 value: _rp(summary.estimatedNetProfit),
-                subtitle: summary.isCostDataComplete
-                    ? marginText
-                    : '$marginText • Modal parsial',
                 icon: LucideIcons.wallet,
                 tone: summary.estimatedNetProfit >= 0
                     ? StatusTone.success
@@ -308,9 +282,6 @@ class _DashboardContent extends StatelessWidget {
               StatisticCard(
                 label: 'Peringatan Stok',
                 value: '${snapshot.lowStockProducts.length} Produk',
-                subtitle: snapshot.lowStockProducts.isEmpty
-                    ? '${snapshot.activeProductCount} produk aktif • Stok aman'
-                    : 'Perlu penambahan stok segera',
                 icon: LucideIcons.boxes,
                 tone: snapshot.lowStockProducts.isNotEmpty
                     ? StatusTone.warning
@@ -444,22 +415,11 @@ class _SevenDayTrendChartCard extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tren Omzet & Pengeluaran (7 Hari Terakhir)',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      'Perbandingan omzet bersih harian dengan pengeluaran operasional',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: semantic.textSecondary,
-                      ),
-                    ),
-                  ],
+                Text(
+                  'Tren Omzet & Pengeluaran (7 Hari Terakhir)',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const Wrap(
                   spacing: 12,
@@ -483,8 +443,6 @@ class _SevenDayTrendChartCard extends StatelessWidget {
                 child: AppEmptyState(
                   icon: LucideIcons.chartColumn,
                   title: 'Belum Ada Transaksi 7 Hari Terakhir',
-                  subtitle:
-                      'Grafik tren omzet dan pengeluaran akan muncul otomatis setelah Anda mencatat transaksi di Kasir atau Pengeluaran.',
                 ),
               )
             else

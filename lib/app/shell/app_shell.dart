@@ -264,141 +264,128 @@ class _DesktopSidebar extends StatelessWidget {
         color: theme.colorScheme.surface,
         border: Border(right: BorderSide(color: semantic.border)),
       ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.md,
-              AppSpacing.sm,
-              AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                const _BrandLogoMark(size: 36),
-                if (!collapsed) ...[
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppConstants.appName,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: theme.colorScheme.primary,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showExpanded = !collapsed && constraints.maxWidth >= 180;
+          return Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  showExpanded ? AppSpacing.md : AppSpacing.xs,
+                  AppSpacing.md,
+                  showExpanded ? AppSpacing.sm : AppSpacing.xs,
+                  AppSpacing.sm,
+                ),
+                child: showExpanded
+                    ? Row(
+                        children: [
+                          const _BrandLogoMark(size: 36),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppConstants.appName,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  'POS & Keuangan UMKM',
+                                  style: theme.textTheme.labelSmall,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          'POS & Keuangan UMKM',
-                          style: theme.textTheme.labelSmall,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                IconButton(
-                  tooltip: collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar',
-                  onPressed: onToggleCollapse,
-                  icon: Icon(
-                    collapsed
-                        ? LucideIcons.panelLeftOpen
-                        : LucideIcons.panelLeftClose,
-                    size: 18,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.xs,
-                vertical: AppSpacing.sm,
+                          IconButton(
+                            tooltip: 'Ciutkan sidebar',
+                            onPressed: onToggleCollapse,
+                            icon: const Icon(
+                              LucideIcons.panelLeftClose,
+                              size: 18,
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const _BrandLogoMark(size: 36),
+                          const SizedBox(height: AppSpacing.xs),
+                          IconButton(
+                            tooltip: 'Perluas sidebar',
+                            onPressed: onToggleCollapse,
+                            icon: const Icon(
+                              LucideIcons.panelLeftOpen,
+                              size: 18,
+                            ),
+                          ),
+                        ],
+                      ),
               ),
-              children: [
-                if (!collapsed)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.sm,
-                      AppSpacing.xs,
-                      AppSpacing.sm,
-                      AppSpacing.xs,
-                    ),
-                    child: Text(
-                      'Menu Utama',
-                      style: theme.textTheme.labelMedium,
-                    ),
+              const Divider(),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                    vertical: AppSpacing.sm,
                   ),
-                for (var i = 0; i < _primaryNavItems.length; i++)
-                  _SidebarTile(
-                    item: _primaryNavItems[i],
-                    collapsed: collapsed,
-                    selected: activePrimaryIndex == i &&
-                        currentLocation.startsWith(_primaryNavItems[i].route),
-                    onTap: () => onSelectPrimary(i),
-                  ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: Divider(),
-                ),
-                if (!collapsed)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.sm,
-                      AppSpacing.xxs,
-                      AppSpacing.sm,
-                      AppSpacing.xs,
-                    ),
-                    child: Text(
-                      'Kelola Usaha',
-                      style: theme.textTheme.labelMedium,
-                    ),
-                  ),
-                for (final item in _secondaryNavItems)
-                  _SidebarTile(
-                    item: item,
-                    collapsed: collapsed,
-                    selected: currentLocation.startsWith(item.route),
-                    onTap: () => onSelectSecondary(item.route),
-                  ),
-              ],
-            ),
-          ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: collapsed
-                ? const Tooltip(
-                    message: 'Mode Offline-First Aktif',
-                    child: Icon(LucideIcons.hardDrive, size: 18),
-                  )
-                : Row(
-                    children: [
-                      Icon(
-                        LucideIcons.hardDrive,
-                        size: 16,
-                        color: semantic.success,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
+                  children: [
+                    if (showExpanded)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.sm,
+                          AppSpacing.xs,
+                          AppSpacing.sm,
+                          AppSpacing.xs,
+                        ),
                         child: Text(
-                          'Data Tersimpan Lokal',
-                          style: theme.textTheme.labelSmall,
-                          overflow: TextOverflow.ellipsis,
+                          'Menu Utama',
+                          style: theme.textTheme.labelMedium,
                         ),
                       ),
-                      Text(
-                        'v${AppConstants.appVersion}',
-                        style: theme.textTheme.labelSmall,
+                    for (var i = 0; i < _primaryNavItems.length; i++)
+                      _SidebarTile(
+                        item: _primaryNavItems[i],
+                        collapsed: !showExpanded,
+                        selected: activePrimaryIndex == i &&
+                            currentLocation.startsWith(_primaryNavItems[i].route),
+                        onTap: () => onSelectPrimary(i),
                       ),
-                    ],
-                  ),
-          ),
-        ],
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                      child: Divider(),
+                    ),
+                    if (showExpanded)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.sm,
+                          AppSpacing.xxs,
+                          AppSpacing.sm,
+                          AppSpacing.xs,
+                        ),
+                        child: Text(
+                          'Kelola Usaha',
+                          style: theme.textTheme.labelMedium,
+                        ),
+                      ),
+                    for (final item in _secondaryNavItems)
+                      _SidebarTile(
+                        item: item,
+                        collapsed: !showExpanded,
+                        selected: currentLocation.startsWith(item.route),
+                        onTap: () => onSelectSecondary(item.route),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

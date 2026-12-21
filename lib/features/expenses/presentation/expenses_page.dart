@@ -156,7 +156,6 @@ class ExpensesPage extends ConsumerWidget {
 
     return ModuleScaffold(
       title: 'Pengeluaran',
-      subtitle: 'Catat biaya bahan baku, gaji, sewa, dan operasional usaha',
       actions: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -259,8 +258,6 @@ class ExpensesPage extends ConsumerWidget {
                 child: AppDataTable<ExpenseRecord>(
                   items: items,
                   emptyTitle: 'Belum ada catatan pengeluaran',
-                  emptySubtitle:
-                      'Catat pengeluaran bahan baku atau biaya operasional agar estimasi laba bersih lebih akurat.',
                   emptyActionLabel: 'Catat Pengeluaran',
                   onEmptyAction: () =>
                       _openForm(context, ref, categories: categories),

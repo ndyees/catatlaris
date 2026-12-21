@@ -100,7 +100,6 @@ class TransactionsPage extends ConsumerWidget {
 
     return ModuleScaffold(
       title: 'Riwayat Transaksi',
-      subtitle: 'Detail penjualan, pelunasan piutang, struk PDF, dan refund',
       actions: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -184,8 +183,6 @@ class TransactionsPage extends ConsumerWidget {
                 child: AppDataTable<SaleRecord>(
                   items: sales,
                   emptyTitle: 'Belum ada transaksi',
-                  emptySubtitle:
-                      'Transaksi yang dicatat dari modul Kasir akan tampil di sini.',
                   emptyActionLabel: 'Buka Kasir',
                   onEmptyAction: () => context.go(AppRoutes.pos),
                   onRowTap: (sale) =>

@@ -68,7 +68,6 @@ class _InventoryPageState extends ConsumerState<InventoryPage>
   Widget build(BuildContext context) {
     return ModuleScaffold(
       title: 'Inventori & Stok',
-      subtitle: 'Pelacakan stok opsional, peringatan stok menipis, dan audit pergerakan',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -214,8 +213,6 @@ class _StockProductsTab extends ConsumerWidget {
                 child: AppDataTable<ProductRecord>(
                   items: filtered,
                   emptyTitle: 'Belum ada produk',
-                  emptySubtitle:
-                      'Produk yang ditambahkan di menu Produk & Kategori dapat diatur pelacakan stoknya di sini.',
                   columns: [
                     AppTableColumn<ProductRecord>(
                       label: 'Produk',

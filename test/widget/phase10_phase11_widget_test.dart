@@ -38,9 +38,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Pastikan banner pemisahan simulasi vs laporan aktual selalu tampil
-      expect(find.textContaining('Mode Simulasi'), findsWidgets);
       expect(find.text('Kalkulator Laba'), findsOneWidget);
+      expect(find.text('Laba & Margin'), findsOneWidget);
 
       // Default input (25.000 jual - 12.000 modal = Rp 13.000 laba, 52.0% margin)
       expect(find.text('Rp 13.000'), findsWidgets);
@@ -83,7 +82,6 @@ void main() {
       expect(find.text('Backup & Restore'), findsOneWidget);
       expect(find.text('Backup Manual Lokal'), findsOneWidget);
       expect(find.text('Backup Otomatis Saat Aplikasi Aktif'), findsOneWidget);
-      expect(find.text('Keamanan Data & Privasi PIN'), findsOneWidget);
 
       // Aktifkan toggle enkripsi AES-256 -> field kata sandi harus muncul
       await tester.tap(find.text('Enkripsi File Backup (AES-256-GCM)'));

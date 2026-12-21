@@ -245,16 +245,16 @@ class FinancePage extends ConsumerWidget {
                                   final store = await ref
                                       .read(appDatabaseProvider)
                                       .getStoreProfile();
-                                  final file = await FinanceExportService
-                                      .saveExcelToExports(
+                                  final savedPath = await FinanceExportService
+                                      .exportExcelWithSaveDialog(
                                     summary: summary,
                                     store: store,
                                     storage: ref.read(fileStorageServiceProvider),
                                   );
-                                  if (context.mounted) {
+                                  if (context.mounted && savedPath != null) {
                                     AppSnackbar.showSuccess(
                                       context,
-                                      'Laporan Excel disimpan: ${file.path}',
+                                      'Laporan Excel disimpan: $savedPath',
                                     );
                                   }
                                 } catch (e) {
@@ -273,20 +273,17 @@ class FinancePage extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    // Indikator Kelengkapan Data Modal (wajib PRD §4.3.1 & §11.3)
-                    AppInfoBanner(
-                      tone: summary.isCostDataComplete
-                          ? StatusTone.success
-                          : StatusTone.warning,
-                      title: summary.isCostDataComplete
-                          ? 'Kelengkapan Data Modal: 100% Lengkap'
-                          : 'Estimasi Keuntungan (Data Modal Belum Lengkap)',
-                      message: summary.isCostDataComplete
-                          ? 'Seluruh produk terjual pada periode ini memiliki snapshot harga modal.'
-                          : 'Harga modal tersedia untuk ${summary.costCompletenessPercent.toStringAsFixed(0)}% unit terjual '
-                              '(${summary.missingCostLineCount} baris item tanpa harga modal). Nilai HPP dan Estimasi Laba bersifat estimasi.',
-                    ),
-                    const SizedBox(height: AppSpacing.md),
+                    // Indikator Kelengkapan Data Modal (tampil hanya jika data modal parsial)
+                    if (!summary.isCostDataComplete) ...[
+                      AppInfoBanner(
+                        tone: StatusTone.warning,
+                        title: 'Estimasi Keuntungan (Data Modal Belum Lengkap)',
+                        message:
+                            'Harga modal tersedia untuk ${summary.costCompletenessPercent.toStringAsFixed(0)}% unit terjual '
+                            '(${summary.missingCostLineCount} baris item tanpa harga modal). Nilai HPP dan Estimasi Laba bersifat estimasi.',
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
 
                     // Grid KPI Keuangan Utama
                     LayoutBuilder(
@@ -305,16 +302,12 @@ class FinancePage extends ConsumerWidget {
                             amount: summary.netSales,
                             icon: LucideIcons.trendingUp,
                             tone: StatusTone.success,
-                            subtitle:
-                                'Kotor ${CurrencyFormatter.format(summary.grossSales)} • Refund -${CurrencyFormatter.format(summary.salesRefundTotal)}',
                           ),
                           StatisticCard.currency(
                             label: 'Pembayaran Diterima',
                             amount: summary.paymentsReceived,
                             icon: LucideIcons.banknote,
                             tone: StatusTone.info,
-                            subtitle:
-                                'Kas bersih penjualan ${CurrencyFormatter.format(summary.netSalesCashFlow)}',
                           ),
                           StatisticCard.currency(
                             label: 'Sisa Tagihan (Piutang)',
@@ -323,15 +316,11 @@ class FinancePage extends ConsumerWidget {
                             tone: summary.outstandingReceivables > 0
                                 ? StatusTone.warning
                                 : StatusTone.neutral,
-                            subtitle: 'Total piutang aktif seluruh transaksi',
                           ),
                           StatisticCard.currency(
                             label: 'HPP (Modal Tersedia)',
                             amount: summary.knownCogs,
                             icon: LucideIcons.packageCheck,
-                            subtitle: summary.isCostDataComplete
-                                ? 'Berdasarkan snapshot modal lengkap'
-                                : 'Estimasi (${summary.costCompletenessPercent.toStringAsFixed(0)}% bermodal)',
                           ),
                           StatisticCard.currency(
                             label: 'Laba Kotor',
@@ -340,14 +329,12 @@ class FinancePage extends ConsumerWidget {
                             tone: summary.grossProfit >= 0
                                 ? StatusTone.success
                                 : StatusTone.danger,
-                            subtitle: 'Omzet Bersih - HPP',
                           ),
                           StatisticCard.currency(
                             label: 'Pengeluaran Operasional',
                             amount: summary.operatingExpenses,
                             icon: LucideIcons.banknoteArrowDown,
                             tone: StatusTone.danger,
-                            subtitle: '${summary.expenses.length} catatan pengeluaran',
                           ),
                           StatisticCard.currency(
                             label: 'Estimasi Laba Bersih',
@@ -358,7 +345,6 @@ class FinancePage extends ConsumerWidget {
                                 : StatusTone.danger,
                             badgeLabel:
                                 summary.isCostDataComplete ? null : 'Estimasi',
-                            subtitle: 'Laba Kotor - Pengeluaran Operasional',
                           ),
                           StatisticCard(
                             label: 'Margin Keuntungan',
@@ -367,9 +353,6 @@ class FinancePage extends ConsumerWidget {
                                 : 'Tidak tersedia',
                             icon: LucideIcons.percent,
                             tone: StatusTone.info,
-                            subtitle: summary.otherIncomeTotal > 0
-                                ? 'Pemasukan lain: ${CurrencyFormatter.format(summary.otherIncomeTotal)}'
-                                : 'Estimasi Laba Bersih / Omzet Bersih',
                           ),
                         ];
 
@@ -463,8 +446,6 @@ class FinancePage extends ConsumerWidget {
                     AppDataTable<FinanceLedgerEntry>(
                       items: visibleLedger,
                       emptyTitle: 'Belum ada aktivitas keuangan pada periode ini',
-                      emptySubtitle:
-                          'Catat transaksi di Kasir atau pengeluaran operasional untuk mulai melihat pembukuan.',
                       columns: [
                         AppTableColumn<FinanceLedgerEntry>(
                           label: 'Tanggal',

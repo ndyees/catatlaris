@@ -61,7 +61,7 @@ void main() {
         final targets = <(String navLabel, String expectedText)>[
           ('Kasir', 'Keranjang (0)'),
           ('Keuangan', 'Rekap Keuangan'),
-          ('Kalkulator', 'Mode Simulasi — Bukan Laporan Aktual'),
+          ('Kalkulator', 'Laba & Margin'),
           ('Masukan', 'Perangkat Sedang Offline'),
           ('Produk & Kategori', 'Produk & Kategori'),
           ('Riwayat Transaksi', 'Riwayat Transaksi'),

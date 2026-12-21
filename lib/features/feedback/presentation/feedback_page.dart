@@ -87,32 +87,6 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
     }
   }
 
-  Future<void> _saveDraftOnly() async {
-    setState(() => _isBusy = true);
-    try {
-      await ref.read(feedbackRepositoryProvider).saveDraft(
-            id: _editingDraftId,
-            category: _category,
-            subject: _subjectCtrl.text,
-            description: _descCtrl.text,
-            screenshotSourcePath: _selectedScreenshotSourcePath,
-            existingScreenshotRelativePath: _existingScreenshotRelPath,
-          );
-      if (!mounted) return;
-      _resetForm();
-      AppSnackbar.showSuccess(
-        context,
-        'Draf disimpan secara lokal. Anda dapat mengirimnya kapan saja saat online.',
-      );
-    } on AppException catch (e) {
-      if (mounted) AppSnackbar.showWarning(context, e.message);
-    } catch (e) {
-      if (mounted) AppSnackbar.showError(context, 'Gagal menyimpan draf: $e');
-    } finally {
-      if (mounted) setState(() => _isBusy = false);
-    }
-  }
-
   Future<void> _submitOnline() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -191,8 +165,6 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
 
     return ModuleScaffold(
       title: 'Kritik & Saran',
-      subtitle:
-          'Sampaikan masukan untuk pengembangan Catat Laris (pengiriman memerlukan internet)',
       actions: [
         SecondaryButton(
           label: 'Cek Koneksi',
@@ -203,16 +175,19 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 920;
+          final banner = _buildConnectivityBanner(
+            context,
+            connectivityAsync: connectivityAsync,
+            isSupabaseConfigured: remoteClient.isConfigured,
+          );
           return SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildConnectivityBanner(
-                  context,
-                  connectivityAsync: connectivityAsync,
-                  isSupabaseConfigured: remoteClient.isConfigured,
-                ),
-                const SizedBox(height: AppSpacing.md),
+                if (banner != null) ...[
+                  banner,
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 if (isWide)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,48 +216,27 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
     );
   }
 
-  Widget _buildConnectivityBanner(
+  Widget? _buildConnectivityBanner(
     BuildContext context, {
     required AsyncValue<bool> connectivityAsync,
     required bool isSupabaseConfigured,
   }) {
     final isOnline = connectivityAsync.value ?? false;
     if (connectivityAsync.isLoading) {
-      return const AppInfoBanner(
-        title: 'Memeriksa Koneksi Internet...',
-        message:
-            'Modul Kritik & Saran memerlukan internet untuk pengiriman. Seluruh fitur usaha lainnya tetap berjalan 100% offline.',
-        tone: StatusTone.info,
-      );
+      return null;
     }
 
     if (!isOnline) {
       return const AppInfoBanner(
         title: 'Perangkat Sedang Offline',
         message:
-            'Pengiriman Kritik & Saran memerlukan koneksi internet. Anda tetap dapat menulis dan menyimpannya sebagai draf lokal untuk dikirim nanti.',
+            'Pengiriman Kritik & Saran memerlukan koneksi internet. Masukan Anda akan disimpan sebagai draf lokal untuk dikirim saat online.',
         tone: StatusTone.warning,
         icon: LucideIcons.wifiOff,
       );
     }
 
-    if (!isSupabaseConfigured) {
-      return const AppInfoBanner(
-        title: 'Mode Draf Lokal (Konfigurasi Server Belum Aktif)',
-        message:
-            'Koneksi internet terdeteksi, namun konfigurasi server Supabase (--dart-define) belum diatur pada build ini. Simpan masukan sebagai draf lokal terlebih dahulu.',
-        tone: StatusTone.info,
-        icon: LucideIcons.serverOff,
-      );
-    }
-
-    return const AppInfoBanner(
-      title: 'Terhubung ke Internet — Siap Mengirim',
-      message:
-          'Masukan Anda akan dikirim dengan aman ke server pengembang beserta metadata versi aplikasi dan platform.',
-      tone: StatusTone.success,
-      icon: LucideIcons.wifi,
-    );
+    return null;
   }
 
   Widget _buildFormCard(BuildContext context, {required bool isOnline}) {
@@ -390,25 +344,14 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                 ],
               ),
               const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                alignment: WrapAlignment.end,
-                children: [
-                  SecondaryButton(
-                    label: 'Simpan Draf Lokal',
-                    icon: LucideIcons.save,
-                    onPressed: _isBusy ? null : _saveDraftOnly,
-                  ),
-                  PrimaryButton(
-                    label: isOnline
-                        ? 'Kirim Masukan'
-                        : 'Kirim (Simpan Draf jika Offline)',
-                    icon: LucideIcons.send,
-                    isLoading: _isBusy,
-                    onPressed: _isBusy ? null : _submitOnline,
-                  ),
-                ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: PrimaryButton(
+                  label: 'Kirim Masukan',
+                  icon: LucideIcons.send,
+                  isLoading: _isBusy,
+                  onPressed: _isBusy ? null : _submitOnline,
+                ),
               ),
             ],
           ),
@@ -507,8 +450,6 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
                   return const AppEmptyState(
                     icon: LucideIcons.messageSquareText,
                     title: 'Belum Ada Draf atau Riwayat',
-                    subtitle:
-                        'Masukan yang Anda simpan sebagai draf maupun yang sudah dikirim akan tampil di sini.',
                   );
                 }
 

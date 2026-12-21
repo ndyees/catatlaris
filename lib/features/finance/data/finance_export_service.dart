@@ -1,12 +1,14 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:catat_laris/core/database/app_database.dart';
 import 'package:catat_laris/core/services/file_storage_service.dart';
 import 'package:catat_laris/core/utils/currency_formatter.dart';
 import 'package:catat_laris/core/utils/date_formatter.dart';
 import 'package:catat_laris/features/finance/domain/finance_models.dart';
-import 'package:excel/excel.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -201,124 +203,239 @@ abstract final class FinanceExportService {
     return doc.save();
   }
 
-  /// Menghasilkan file Excel (.xlsx) dengan 3 sheet: Ringkasan, Pengeluaran, & Riwayat.
+  /// Menghasilkan file Excel (.xlsx) OOXML standar dengan 3 sheet:
+  /// `Ringkasan`, `Pengeluaran`, dan `Riwayat Keuangan`.
+  ///
+  /// Dibangun langsung sebagai arsip OOXML murni agar 100% bebas peringatan
+  /// repair di Microsoft Excel, LibreOffice Calc, maupun Google Sheets.
   static Uint8List generateExcelReportBytes({
     required FinancialSummary summary,
     required StoreProfileRecord? store,
   }) {
-    final excel = Excel.createExcel();
-    final defaultSheetName = excel.getDefaultSheet();
-    const summarySheetName = 'Ringkasan';
-    if (defaultSheetName != null && defaultSheetName != summarySheetName) {
-      excel.rename(defaultSheetName, summarySheetName);
-    }
-
-    final summarySheet = excel[summarySheetName];
-    summarySheet.appendRow([
-      TextCellValue('Laporan Keuangan Catat Laris'),
-      TextCellValue(store?.name ?? 'Usaha Kuliner'),
-    ]);
-    summarySheet.appendRow([
-      TextCellValue('Periode'),
-      TextCellValue(
+    final ringkasanRows = <List<Object?>>[
+      ['Laporan Keuangan Catat Laris', store?.name ?? 'Usaha Kuliner'],
+      [
+        'Periode',
         '${DateFormatter.formatDate(summary.startDate)} - ${DateFormatter.formatDate(summary.endDate)}',
-      ),
-    ]);
-    summarySheet.appendRow([
-      TextCellValue('Kelengkapan Data Modal'),
-      TextCellValue(
+      ],
+      [
+        'Kelengkapan Data Modal',
         summary.isCostDataComplete
             ? '100% Lengkap'
             : 'Estimasi (${summary.costCompletenessPercent.toStringAsFixed(0)}% unit bermodal; ${summary.missingCostLineCount} item tanpa modal)',
-      ),
-    ]);
-    summarySheet.appendRow([TextCellValue('')]);
-    summarySheet.appendRow([
-      TextCellValue('Komponen'),
-      TextCellValue('Nilai (Rp)'),
-    ]);
-
-    final metrics = <(String, int)>[
-      ('Omzet Kotor', summary.grossSales),
-      ('Nilai Refund Penjualan', -summary.salesRefundTotal),
-      ('Omzet Bersih', summary.netSales),
-      ('Pembayaran Diterima', summary.paymentsReceived),
-      ('Dana Dikembalikan', -summary.cashRefunded),
-      ('Sisa Tagihan / Piutang', summary.outstandingReceivables),
-      ('HPP (Modal Tersedia)', summary.knownCogs),
-      ('Laba Kotor', summary.grossProfit),
-      ('Pengeluaran Operasional', summary.operatingExpenses),
-      ('Estimasi Laba Bersih', summary.estimatedNetProfit),
-      ('Pemasukan Lain', summary.otherIncomeTotal),
+      ],
+      [''],
+      ['Komponen', 'Nilai (Rp)'],
+      ['Omzet Kotor', summary.grossSales],
+      ['Nilai Refund Penjualan', -summary.salesRefundTotal],
+      ['Omzet Bersih', summary.netSales],
+      ['Pembayaran Diterima', summary.paymentsReceived],
+      ['Dana Dikembalikan', -summary.cashRefunded],
+      ['Sisa Tagihan / Piutang', summary.outstandingReceivables],
+      ['HPP (Modal Tersedia)', summary.knownCogs],
+      ['Laba Kotor', summary.grossProfit],
+      ['Pengeluaran Operasional', summary.operatingExpenses],
+      ['Estimasi Laba Bersih', summary.estimatedNetProfit],
+      ['Pemasukan Lain', summary.otherIncomeTotal],
+      [
+        'Margin Keuntungan (%)',
+        summary.netProfitMarginPercent != null
+            ? double.parse(summary.netProfitMarginPercent!.toStringAsFixed(2))
+            : 'Tidak tersedia',
+      ],
     ];
-    for (final m in metrics) {
-      summarySheet.appendRow([
-        TextCellValue(m.$1),
-        IntCellValue(m.$2),
-      ]);
-    }
-    summarySheet.appendRow([
-      TextCellValue('Margin Keuntungan (%)'),
-      summary.netProfitMarginPercent != null
-          ? DoubleCellValue(
-              double.parse(summary.netProfitMarginPercent!.toStringAsFixed(2)),
-            )
-          : TextCellValue('Tidak tersedia'),
-    ]);
 
-    // Sheet 2: Pengeluaran
-    final expSheet = excel['Pengeluaran'];
-    expSheet.appendRow([
-      TextCellValue('Tanggal'),
-      TextCellValue('Judul'),
-      TextCellValue('Metode'),
-      TextCellValue('Nominal (Rp)'),
-      TextCellValue('Catatan'),
-    ]);
-    for (final e in summary.expenses) {
-      expSheet.appendRow([
-        TextCellValue(
+    final pengeluaranRows = <List<Object?>>[
+      ['Tanggal', 'Judul', 'Metode', 'Nominal (Rp)', 'Catatan'],
+      for (final e in summary.expenses)
+        [
           DateFormatter.formatDateTime(
             DateTime.fromMillisecondsSinceEpoch(e.expenseDate),
           ),
-        ),
-        TextCellValue(e.title),
-        TextCellValue(e.paymentMethod),
-        IntCellValue(e.amount),
-        TextCellValue(e.notes ?? ''),
-      ]);
-    }
+          e.title,
+          e.paymentMethod,
+          e.amount,
+          e.notes ?? '',
+        ],
+    ];
 
-    // Sheet 3: Riwayat Keuangan
-    final ledgerSheet = excel['Riwayat Keuangan'];
-    ledgerSheet.appendRow([
-      TextCellValue('Tanggal'),
-      TextCellValue('Jenis'),
-      TextCellValue('Judul'),
-      TextCellValue('Detail'),
-      TextCellValue('Arah'),
-      TextCellValue('Nominal (Rp)'),
-    ]);
-    for (final row in summary.ledgerEntries) {
-      ledgerSheet.appendRow([
-        TextCellValue(
+    final ledgerRows = <List<Object?>>[
+      ['Tanggal', 'Jenis', 'Judul', 'Detail', 'Arah', 'Nominal (Rp)'],
+      for (final row in summary.ledgerEntries)
+        [
           DateFormatter.formatDateTime(
             DateTime.fromMillisecondsSinceEpoch(row.dateMs),
           ),
-        ),
-        TextCellValue(row.type.label),
-        TextCellValue(row.title),
-        TextCellValue(row.subtitle),
-        TextCellValue(row.isInflow ? 'Masuk' : 'Keluar'),
-        IntCellValue(row.isInflow ? row.amount : -row.amount),
-      ]);
+          row.type.label,
+          row.title,
+          row.subtitle,
+          row.isInflow ? 'Masuk' : 'Keluar',
+          row.isInflow ? row.amount : -row.amount,
+        ],
+    ];
+
+    final archive = Archive();
+    void addXml(String path, String xml) {
+      final data = utf8.encode(xml);
+      archive.addFile(ArchiveFile(path, data.length, data));
     }
 
-    final encoded = excel.encode();
-    if (encoded == null) {
+    addXml(
+      '[Content_Types].xml',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      '<Default Extension="xml" ContentType="application/xml"/>'
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+      '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+      '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+      '</Types>',
+    );
+
+    addXml(
+      '_rels/.rels',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+      '</Relationships>',
+    );
+
+    addXml(
+      'xl/workbook.xml',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      '<bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="14000"/></bookViews>'
+      '<sheets>'
+      '<sheet name="Ringkasan" sheetId="1" r:id="rId1"/>'
+      '<sheet name="Pengeluaran" sheetId="2" r:id="rId2"/>'
+      '<sheet name="Riwayat Keuangan" sheetId="3" r:id="rId3"/>'
+      '</sheets>'
+      '</workbook>',
+    );
+
+    addXml(
+      'xl/_rels/workbook.xml.rels',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
+      '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>'
+      '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+      '</Relationships>',
+    );
+
+    addXml(
+      'xl/styles.xml',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      '<fonts count="2">'
+      '<font><sz val="11"/><name val="Calibri"/></font>'
+      '<font><b/><sz val="11"/><name val="Calibri"/></font>'
+      '</fonts>'
+      '<fills count="2">'
+      '<fill><patternFill patternType="none"/></fill>'
+      '<fill><patternFill patternType="gray125"/></fill>'
+      '</fills>'
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      '<cellXfs count="3">'
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+      '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+      '</cellXfs>'
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+      '</styleSheet>',
+    );
+
+    addXml(
+      'xl/worksheets/sheet1.xml',
+      _buildWorksheetXml(ringkasanRows, headerRowIndices: const {0, 4}),
+    );
+    addXml(
+      'xl/worksheets/sheet2.xml',
+      _buildWorksheetXml(pengeluaranRows, headerRowIndices: const {0}),
+    );
+    addXml(
+      'xl/worksheets/sheet3.xml',
+      _buildWorksheetXml(ledgerRows, headerRowIndices: const {0}),
+    );
+
+    final encoded = ZipEncoder().encode(archive);
+    if (encoded == null || encoded.isEmpty) {
       throw StateError('Gagal membuat file Excel.');
     }
     return Uint8List.fromList(encoded);
+  }
+
+  static String _buildWorksheetXml(
+    List<List<Object?>> rows, {
+    Set<int> headerRowIndices = const {},
+  }) {
+    final maxCols = rows.fold<int>(
+      1,
+      (prev, r) => r.length > prev ? r.length : prev,
+    );
+    final lastCol = _excelColName(maxCols - 1);
+    final lastRow = rows.isEmpty ? 1 : rows.length;
+
+    final sb = StringBuffer()
+      ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
+      ..write(
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+      )
+      ..write('<dimension ref="A1:$lastCol$lastRow"/>')
+      ..write('<sheetViews><sheetView workbookViewId="0"/></sheetViews>')
+      ..write('<sheetFormatPr defaultRowHeight="18"/>')
+      ..write('<sheetData>');
+
+    for (var rIdx = 0; rIdx < rows.length; rIdx++) {
+      final rowNum = rIdx + 1;
+      final isHeader = headerRowIndices.contains(rIdx);
+      sb.write('<row r="$rowNum">');
+      final row = rows[rIdx];
+      for (var cIdx = 0; cIdx < row.length; cIdx++) {
+        final val = row[cIdx];
+        if (val == null) continue;
+        final cellRef = '${_excelColName(cIdx)}$rowNum';
+        if (val is int) {
+          sb.write('<c r="$cellRef" s="2"><v>$val</v></c>');
+        } else if (val is num) {
+          sb.write('<c r="$cellRef" s="0"><v>$val</v></c>');
+        } else {
+          final escaped = _escapeXml(val.toString());
+          final styleIdx = isHeader ? 1 : 0;
+          sb.write(
+            '<c r="$cellRef" t="inlineStr" s="$styleIdx"><is><t>$escaped</t></is></c>',
+          );
+        }
+      }
+      sb.write('</row>');
+    }
+
+    sb.write('</sheetData></worksheet>');
+    return sb.toString();
+  }
+
+  static String _excelColName(int zeroBasedIndex) {
+    var n = zeroBasedIndex;
+    final chars = <String>[];
+    do {
+      chars.add(String.fromCharCode(65 + (n % 26)));
+      n = (n ~/ 26) - 1;
+    } while (n >= 0);
+    return chars.reversed.join();
+  }
+
+  static String _escapeXml(String input) {
+    return input
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&apos;');
   }
 
   static Future<void> printOrPreviewPdf({
@@ -330,6 +447,39 @@ abstract final class FinanceExportService {
       name: 'Laporan_Keuangan_$stamp.pdf',
       onLayout: (_) => generatePdfReportBytes(summary: summary, store: store),
     );
+  }
+
+  /// Menyimpan file Excel via dialog pilih lokasi sistem (dengan fallback folder `exports/`).
+  /// Mengembalikan path tujuan bila tersimpan, atau `null` bila pengguna membatalkan dialog.
+  static Future<String?> exportExcelWithSaveDialog({
+    required FinancialSummary summary,
+    required StoreProfileRecord? store,
+    required FileStorageService storage,
+  }) async {
+    final stamp = DateFormatter.formatFileTimestamp(DateTime.now());
+    final fileName = 'Laporan_Keuangan_$stamp.xlsx';
+    final bytes = generateExcelReportBytes(summary: summary, store: store);
+
+    try {
+      final savedUri = await FilePicker.saveFile(
+        dialogTitle: 'Simpan Laporan Keuangan Excel',
+        fileName: fileName,
+        bytes: bytes,
+        mimeType:
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      if (savedUri == null) return null;
+      return savedUri.scheme == 'file'
+          ? savedUri.toFilePath()
+          : savedUri.toString();
+    } catch (_) {
+      final file = await saveExcelToExports(
+        summary: summary,
+        store: store,
+        storage: storage,
+      );
+      return file.path;
+    }
   }
 
   static Future<File> saveExcelToExports({

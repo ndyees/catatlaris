@@ -10,14 +10,14 @@ class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     super.key,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.icon = LucideIcons.inbox,
     this.actionLabel,
     this.onAction,
   });
 
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final IconData icon;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -52,14 +52,16 @@ class AppEmptyState extends StatelessWidget {
                 style: theme.textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                subtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: context.semanticColors.textSecondary,
+              if (subtitle != null && subtitle!.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: context.semanticColors.textSecondary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
+              ],
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 PrimaryButton(

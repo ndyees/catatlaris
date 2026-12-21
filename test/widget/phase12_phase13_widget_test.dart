@@ -91,10 +91,10 @@ void main() {
         find.byType(TextFormField).at(1),
         'Tambahkan shortcut F2 untuk fokus ke pencarian produk pada halaman kasir.',
       );
-      await tester.tap(find.text('Simpan Draf Lokal'));
+      await tester.tap(find.text('Kirim Masukan'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Saran shortcut keyboard kasir'), findsOneWidget);
+      expect(find.text('Saran shortcut keyboard kasir'), findsAtLeastNWidgets(1));
       expect(find.text('Draf Lokal'), findsWidgets);
     });
 

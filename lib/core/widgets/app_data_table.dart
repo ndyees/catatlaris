@@ -34,7 +34,7 @@ class AppDataTable<T> extends StatelessWidget {
     this.errorMessage,
     this.onRetry,
     this.emptyTitle = 'Belum ada data',
-    this.emptySubtitle = 'Data akan muncul di sini setelah ditambahkan.',
+    this.emptySubtitle,
     this.emptyActionLabel,
     this.onEmptyAction,
   });
@@ -47,7 +47,7 @@ class AppDataTable<T> extends StatelessWidget {
   final String? errorMessage;
   final VoidCallback? onRetry;
   final String emptyTitle;
-  final String emptySubtitle;
+  final String? emptySubtitle;
   final String? emptyActionLabel;
   final VoidCallback? onEmptyAction;
 

@@ -77,3 +77,21 @@ Semua perubahan penting pada proyek **Catat Laris** dicatat di dokumen ini berda
 - `InventoryRepository` (`lib/features/inventory/data/inventory_repository.dart`): toggle pelacakan stok opsional per produk, `stock_in`, `stock_out`, `adjustment` (stok opname), pengaturan stok minimum, dan `inventory_settings`.
 - `InventoryPage` (`lib/features/inventory/presentation/inventory_page.dart`): 3 tab (`Stok Produk`, `Riwayat Pergerakan`, `Pengaturan Stok`) lengkap dengan peringatan stok menipis/habis dan audit trail `stock_movements`.
 - Pengujian Phase 8 & 9: `flutter analyze` **0 issues**, `flutter test` **49/49 passed** tanpa regresi.
+
+## [0.6.0-phase10-11] - 2026-12-21
+
+### Added — Phase 10 (Profit Calculator)
+- `ProfitCalculatorEngine` (`lib/features/profit_calculator/domain/profit_calculator_models.dart`): kalkulator murni untuk Laba Produk, Margin & Markup, Rekomendasi Harga Jual dari Target Margin (validasi batas `0% <= margin < 100%`), Estimasi Keuntungan Harian/Bulanan, Break-Even Point (unit & omzet, termasuk penanganan saat BEP tidak tercapai), serta Simulasi Skenario perubahan harga & biaya.
+- `ProfitCalculatorRepository` (`lib/features/profit_calculator/data/profit_calculator_repository.dart`): simpan & hapus riwayat simulasi pada tabel `profit_calculations` yang terpisah total dari laporan keuangan aktual (`sales`/`expenses`).
+- `ProfitCalculatorPage` (`lib/features/profit_calculator/presentation/profit_calculator_page.dart`): 4 tab (`Laba & Margin`, `Target Harga & BEP`, `Simulasi Skenario`, `Riwayat Simulasi`), banner tegas **Mode Simulasi — Bukan Laporan Aktual**, dan prefill cepat dari katalog produk.
+
+### Added — Phase 11 (Backup & Restore)
+- `BackupManifest`, `BackupVerificationResult`, `BackupExecutionResult`, dan `AutoBackupSettings` (`lib/features/backup/domain/backup_models.dart`).
+- `BackupService` (`lib/features/backup/data/backup_service.dart`):
+  - Membuat snapshot SQLite bersih (`VACUUM INTO`) yang lolos `PRAGMA integrity_check` read-only + bundling foto produk (`photos/*`) + preferensi non-sensitif (`config/preferences.json`, **strictly excluding PIN, salt, hash, dan recovery key**) + `manifest.json` berisi checksum SHA-256 setiap entri dalam arsip ZIP (`.clbackup`).
+  - Opsi enkripsi AES-256-GCM (`.clbackup.enc`) dengan header `CLBK` + derivasi PBKDF2-HMAC-SHA256.
+  - Verifikasi ulang wajib terhadap file hasil tulis di disk (dekripsi + ZIP + `manifest.json` + SHA-256 seluruh file) sebelum mengklaim backup berhasil dan mencatatnya ke `backup_history`.
+  - Restore atomik dengan pengecekan `schemaVersion`, verifikasi SHA-256 & integritas SQLite, pembersihan `-wal`/`-shm`, salinan `.rollback` otomatis bila gagal, dan reload `appDatabaseProvider`.
+  - Backup otomatis saat aplikasi aktif (`runAutoBackupIfDue`) + pemangkasan retensi (`pruneOldAutoBackups`) serta hook non-blocking di `CatatLarisApp`.
+- `BackupPage` (`lib/features/backup/presentation/backup_page.dart`): backup manual (lokasi default atau pilih folder via `FilePicker.pickDirectory`), toggle enkripsi AES-256-GCM, pengaturan auto-backup (1/3/7 hari), alur restore dengan dialog saran backup pengaman pra-restore terlebih dahulu (PRD §8), modal passphrase untuk arsip terenkripsi, ringkasan manifest terverifikasi, dan riwayat `backup_history`.
+- Pengujian Phase 10 & 11: `flutter analyze` **0 issues**, `flutter test` **60/60 passed** tanpa regresi.

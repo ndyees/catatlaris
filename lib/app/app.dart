@@ -4,7 +4,10 @@ import 'package:catat_laris/app/router/app_router.dart';
 import 'package:catat_laris/app/theme/app_theme.dart';
 import 'package:catat_laris/app/theme/theme_provider.dart';
 import 'package:catat_laris/core/constants/app_constants.dart';
+import 'package:catat_laris/core/database/database_provider.dart';
+import 'package:catat_laris/core/logging/app_logger.dart';
 import 'package:catat_laris/features/authentication/presentation/auth_controller.dart';
+import 'package:catat_laris/features/backup/data/backup_service.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
@@ -31,8 +34,23 @@ class _CatatLarisAppState extends ConsumerState<CatatLarisApp>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         unawaited(ref.read(authControllerProvider.notifier).initialize());
+        unawaited(_maybeRunAutoBackup());
       }
     });
+  }
+
+  Future<void> _maybeRunAutoBackup() async {
+    try {
+      final db = ref.read(appDatabaseProvider);
+      if (db.isInMemory) return;
+      await ref.read(backupServiceProvider).runAutoBackupIfDue();
+    } catch (e) {
+      AppLogger.warning(
+        'Auto-backup saat aplikasi aktif dilewati karena kendala teknis',
+        tag: 'Backup',
+        data: {'error': e.toString()},
+      );
+    }
   }
 
   @override

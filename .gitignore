@@ -49,3 +49,6 @@ app.*.map.json
 
 # Local environment secrets (never commit)
 env.local.json
+
+# Release installers & packages (upload to GitHub Releases instead)
+dist/

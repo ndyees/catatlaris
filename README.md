@@ -44,11 +44,27 @@
 
 ---
 
+## Status Implementasi Modul (v1.0.0 — Seluruh Phase 0–14 Selesai)
+
+| Modul | Status | Ringkasan Implementasi |
+|---|---|---|
+| **Dashboard** | Selesai | 6 KPI riil hari ini, banner kelengkapan modal, grafik tren 7 hari `fl_chart`, produk terlaris, peringatan stok, toggle privasi nominal |
+| **Kasir (POS) & Riwayat** | Selesai | Katalog, kategori, varian & modifier, diskon/biaya tambahan, Lunas/Sebagian/Belum Lunas, pembayaran lanjutan, struk PDF 80mm |
+| **Refund Penuh & Parsial** | Selesai | Refund parsial berulang, validasi batas transaksi & kas diterima, update sisa tagihan otomatis, kebijakan restock |
+| **Rekap Keuangan & Pengeluaran** | Selesai | Omzet bersih vs kas diterima, HPP snapshot (`NULL` opsional), pengeluaran, pemasukan lain, margin, ekspor PDF A4 & Excel `.xlsx` |
+| **Manajemen Produk & Inventori** | Selesai | CRUD Produk/Kategori/Varian/Modifier, foto lokal `photos/`, pelacakan stok opsional, stok masuk/keluar/opname & `stock_movements` |
+| **Kalkulator Laba** | Selesai | Laba produk, margin/markup, target harga jual, estimasi harian/bulanan, BEP, simulasi skenario (terpisah dari laporan aktual) |
+| **Backup & Restore** | Selesai | Arsip ZIP (`VACUUM INTO` + `photos/`), checksum SHA-256, enkripsi opsional AES-256-GCM, auto-backup aktif, saran backup pra-restore & rollback |
+| **Kritik & Saran** | Selesai | 5 kategori PRD, lampiran screenshot, draf offline SQLite, deteksi internet, pengiriman online Supabase via `--dart-define` |
+| **Autentikasi PIN & Pengaturan** | Selesai | PIN 6 digit PBKDF2-HMAC-SHA256, lockout progresif, auto-lock, Recovery Key offline, profil toko, metode pembayaran, tema Light/Dark |
+
+---
+
 ## Menjalankan Proyek Secara Lokal
 
 ### Prasyarat
 - Flutter SDK `>= 3.50.0` (di mesin dev saat ini berada di `C:\Users\Sandi Riandi\develop\flutter_windows_3.50.3-stable\flutter\bin` — disarankan ditambahkan ke Environment Variable `PATH`).
-- Untuk build **Windows Desktop**: Visual Studio dengan workload *Desktop development with C++*.
+- Untuk build **Windows Desktop**: Visual Studio dengan workload *Desktop development with C++* + *Windows Developer Mode*.
 - Untuk build **Android**: Android Studio / Android SDK + JDK 17/21.
 - Untuk build **iOS**: macOS + Xcode.
 
@@ -59,9 +75,23 @@
 $env:PATH = "C:\Users\Sandi Riandi\develop\flutter_windows_3.50.3-stable\flutter\bin;$env:PATH"
 
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 flutter analyze
 flutter test
+```
+
+### Build Rilis Lintas Platform
+
+```powershell
+# Windows Desktop
+flutter build windows --release
+
+# Android APK / App Bundle
+flutter build apk --release
+flutter build appbundle --release
+
+# iOS (dijalankan di macOS dengan Xcode)
+flutter build ios --release
 ```
 
 ### Konfigurasi Opsional Supabase (Kritik & Saran)

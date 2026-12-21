@@ -109,3 +109,18 @@ Semua perubahan penting pada proyek **Catat Laris** dicatat di dokumen ini berda
 - `DashboardPage` (`lib/features/dashboard/presentation/dashboard_page.dart`): 6 KPI hari ini (Omzet Bersih, Pembayaran Diterima terpisah dari omzet, Total Sisa Tagihan, Pengeluaran, Estimasi Laba Bersih + banner kelengkapan data modal parsial, Peringatan Stok), grafik tren 7 hari `fl_chart`, Top 5 Produk Terlaris (net setelah refund), daftar stok menipis, dan akses cepat operasional.
 - Optimasi DAO: penambahan query langsung `.get()` (`getLowStockProducts` pada `OperationsDao` dan `getExpenseCategories` pada `FinanceDao`) untuk efisiensi dan stabilitas penuh di lingkungan pengujian.
 - Pengujian Phase 12 & 13: `flutter analyze` **0 issues**, `flutter test` **65/65 passed** tanpa regresi.
+
+## [1.0.0] - 2026-12-21 — Phase 14 (Testing, QA & Release Readiness)
+
+### Added
+- Pengujian integrasi bisnis end-to-end pada `test/integration/end_to_end_business_flow_test.dart` yang memverifikasi seluruh siklus UMKM secara berkesinambungan: PIN (bebas plaintext) -> Produk (dengan foto & harga modal `NULL`) -> POS Lunas & Sebagian + Struk PDF 80mm -> Ubah Harga Master tanpa merusak snapshot historis -> Pembayaran Lanjutan hari berikutnya (bukan omzet baru) -> Refund Parsial + Restock -> Rekap Keuangan + Ekspor PDF & Excel 3 sheet -> Konsistensi Dashboard -> Backup terenkripsi AES-256-GCM (bukti bebas PIN) -> Simulasi kehilangan data -> Restore penuh 100% utuh.
+- Pengujian QA navigasi penuh 11 modul (`test/integration/full_app_navigation_qa_test.dart`) pada Desktop (`1280x800`) dan Mobile (`390x844`, BottomNav + Drawer) dengan nol exception.
+
+### Changed & Cleaned
+- Menghapus kelas placeholder lama `ModuleFoundationOverview` di `lib/core/widgets/module_scaffold.dart` setelah seluruh 11 layar bisnis aktif sepenuhnya.
+- Audit kode & keamanan final: nol placeholder tersisa, nol `TODO`/`FIXME`, nol kredensial/secret hardcoded di source code.
+- Pembaruan menyeluruh `README.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/TESTING.md`, dan `docs/CHANGELOG.md` menandai seluruh **Phase 0 – Phase 14 Selesai (100%)**.
+
+### Verified
+- `flutter analyze`: **0 issues**
+- `flutter test -r expanded`: **68 / 68 passed**

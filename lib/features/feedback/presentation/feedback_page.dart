@@ -174,11 +174,9 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
       body: connectivityAsync.isLoading
           ? const AppLoadingState(message: 'Memeriksa koneksi internet...')
           : !isOnline
-              ? AppEmptyState(
+              ? const AppEmptyState(
                   icon: LucideIcons.wifiOff,
                   title: 'Halaman ini hanya bisa diakses ketika online',
-                  actionLabel: 'Cek Koneksi',
-                  onAction: () => ref.invalidate(feedbackConnectivityProvider),
                 )
               : LayoutBuilder(
                   builder: (context, constraints) {

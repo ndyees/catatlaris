@@ -238,7 +238,7 @@ class _PosCatalogPane extends ConsumerWidget {
                         crossAxisCount: crossAxisCount,
                         crossAxisSpacing: AppSpacing.sm,
                         mainAxisSpacing: AppSpacing.sm,
-                        childAspectRatio: 0.78,
+                        childAspectRatio: 1.02,
                       ),
                       itemCount: products.length,
                       itemBuilder: (_, index) {

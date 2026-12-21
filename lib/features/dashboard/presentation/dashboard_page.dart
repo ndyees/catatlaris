@@ -209,22 +209,6 @@ class _DashboardContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!summary.isCostDataComplete) ...[
-          AppInfoBanner(
-            tone: StatusTone.warning,
-            title:
-                'Estimasi Laba Parsial (${summary.costCompletenessPercent.toStringAsFixed(0)}% Modal Terisi)',
-            message:
-                '${summary.missingCostLineCount} baris item terjual hari ini tidak memiliki harga modal. '
-                'Harga modal kosong tidak dianggap Rp 0; lengkapi harga modal di Manajemen Produk agar estimasi laba makin akurat.',
-            action: TextButton(
-              onPressed: () => context.go(AppRoutes.products),
-              child: const Text('Kelola Produk'),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-
         // Grid KPI Hari Ini (6 metrik utama PRD §4.1)
         LayoutBuilder(
           builder: (context, constraints) {

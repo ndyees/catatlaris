@@ -148,7 +148,6 @@ void main() {
       // Pastikan data riil tampil: Omzet Rp 50.000, produk terlaris & stok menipis (sisa 1 <= min 2)
       expect(find.text('Omzet Bersih Hari Ini'), findsOneWidget);
       expect(find.text('Rp 50.000'), findsWidgets);
-      expect(find.textContaining('Estimasi Laba Parsial'), findsOneWidget);
       expect(find.byType(BarChart), findsOneWidget);
       expect(find.text('Nasi Goreng Kampung'), findsAtLeastNWidgets(2));
 

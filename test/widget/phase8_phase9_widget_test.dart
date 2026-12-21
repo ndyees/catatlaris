@@ -75,7 +75,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Estimasi Keuntungan (Data Modal Belum Lengkap)'), findsOneWidget);
+      expect(find.text('Estimasi'), findsOneWidget);
       expect(find.text('Rp 50.000'), findsAtLeastNWidgets(1));
       expect(find.text('Ekspor PDF'), findsOneWidget);
       expect(find.text('Ekspor Excel'), findsOneWidget);

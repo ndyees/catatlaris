@@ -289,18 +289,6 @@ class FinancePage extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
 
-                    // Indikator Kelengkapan Data Modal (tampil hanya jika data modal parsial)
-                    if (!summary.isCostDataComplete) ...[
-                      AppInfoBanner(
-                        tone: StatusTone.warning,
-                        title: 'Estimasi Keuntungan (Data Modal Belum Lengkap)',
-                        message:
-                            'Harga modal tersedia untuk ${summary.costCompletenessPercent.toStringAsFixed(0)}% unit terjual '
-                            '(${summary.missingCostLineCount} baris item tanpa harga modal). Nilai HPP dan Estimasi Laba bersifat estimasi.',
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-
                     // Grid KPI Keuangan Utama
                     LayoutBuilder(
                       builder: (_, box) {

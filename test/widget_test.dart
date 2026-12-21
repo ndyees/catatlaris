@@ -60,7 +60,7 @@ void main() {
 
       await tester.tap(find.text('Kasir').first);
       await tester.pumpAndSettle();
-      expect(find.text('Modul Kasir (POS)'), findsOneWidget);
+      expect(find.text('Keranjang (0)'), findsOneWidget);
 
       await tester.tap(find.text('Pengaturan').first);
       await tester.pumpAndSettle();

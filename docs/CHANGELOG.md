@@ -52,3 +52,16 @@ Semua perubahan penting pada proyek **Catat Laris** dicatat di dokumen ini berda
 - `ProductRepository` & `product_providers.dart`: CRUD Produk (dengan harga modal opsional `NULL` dan soft-delete non-destruktif), Kategori, Varian produk, dan Grup Modifier + Items, beserta pencatatan `stock_movements` stok awal secara atomik.
 - `ProductsPage` 3-tab (`Produk`, `Kategori`, `Modifier & Tambahan`) dengan pencarian real-time, filter kategori/status/modal belum diisi, tabel responsif desktop/kartu mobile, dan modal form lengkap (`product_form_dialog.dart`, `category_and_modifier_dialogs.dart`).
 - Pengujian menyeluruh Phase 4 & 5: `flutter analyze` **0 issues**, `flutter test` **38/38 passed** tanpa regresi.
+
+## [0.4.0-phase6-7] - 2026-12-21
+
+### Added — Phase 6 (Point of Sale & Payments)
+- Domain & Calculator (`lib/features/pos/domain/pos_models.dart`): `OrderType` (`dine_in`/`takeaway`/`delivery`), `CheckoutPaymentMode` (`paid`/`partial`/`unpaid`), `CartItem`, `CartState`, `SaleBalanceCalculator`, dan `SaleDetailBundle`.
+- `PosRepository` (`lib/features/pos/data/pos_repository.dart`): checkout atomik (`sales` + `sale_items` snapshot + `sale_item_modifiers` + `payments` + pengurangan `stock_movements` khusus produk `trackStock == true`), pemisahan penjualan vs pembayaran, serta `recordFollowUpPayment` append-only tanpa membuat transaksi penjualan baru.
+- `ReceiptPdfService` (`lib/features/pos/data/receipt_pdf_service.dart`): generator struk PDF 80mm offline dengan fitur cetak/pratinjau (`Printing.layoutPdf`) dan bagikan (`Printing.sharePdf`).
+- UI Kasir adaptif (`pos_page.dart` split-view desktop / mobile cart bar, `pos_variant_modifier_dialog.dart`, `pos_checkout_dialog.dart`) serta `follow_up_payment_dialog.dart` dan `transactions_page.dart`.
+
+### Added — Phase 7 (Refund Management)
+- `RefundCalculator` (`lib/features/refunds/domain/refund_models.dart`) & `RefundRepository` (`lib/features/refunds/data/refund_repository.dart`): refund penuh dan parsial berulang secara atomik dengan validasi batas qty, batas nilai transaksi, batas pembayaran diterima (PRD §6.2 Aturan 8), pembaruan sisa tagihan otomatis (Aturan 9), proteksi transaksi asal tidak dihapus, serta restock opsional ke `stock_movements` bila barang layak jual.
+- `RefundDialog` (`refund_dialog.dart`) & `TransactionDetailDialog` (`transaction_detail_dialog.dart`) terintegrasi penuh dengan Riwayat Transaksi.
+- Pengujian Phase 6 & 7: `flutter analyze` **0 issues**, `flutter test` **44/44 passed** tanpa regresi.

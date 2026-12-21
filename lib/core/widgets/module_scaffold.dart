@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:catat_laris/app/theme/app_spacing.dart';
 import 'package:catat_laris/app/theme/theme_provider.dart';
+import 'package:catat_laris/features/authentication/presentation/auth_controller.dart';
 
 /// Kerangka halaman standar lintas modul agar header, drawer mobile,
 /// dan padding responsif selalu konsisten.
@@ -31,6 +32,8 @@ class ModuleScaffold extends ConsumerWidget {
     final isMobile = AppSpacing.isMobile(width);
     final theme = Theme.of(context);
     final themeMode = ref.watch(themeModeProvider);
+    final isPinEnabled =
+        ref.watch(authControllerProvider.select((s) => s.isPinEnabled));
 
     return Scaffold(
       appBar: AppBar(
@@ -57,6 +60,13 @@ class ModuleScaffold extends ConsumerWidget {
         ),
         actions: [
           ...actions,
+          if (isPinEnabled)
+            IconButton(
+              tooltip: 'Kunci Aplikasi',
+              onPressed: () =>
+                  ref.read(authControllerProvider.notifier).lockNow(),
+              icon: const Icon(LucideIcons.lock, size: 20),
+            ),
           IconButton(
             tooltip: themeMode == ThemeMode.dark
                 ? 'Ganti ke mode terang'

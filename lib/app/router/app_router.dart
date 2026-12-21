@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:catat_laris/app/router/app_routes.dart';
 import 'package:catat_laris/app/shell/app_shell.dart';
+import 'package:catat_laris/features/authentication/presentation/auth_controller.dart';
 import 'package:catat_laris/features/authentication/presentation/lock_screen.dart';
 import 'package:catat_laris/features/backup/presentation/backup_page.dart';
 import 'package:catat_laris/features/dashboard/presentation/dashboard_page.dart';
@@ -19,17 +20,10 @@ import 'package:catat_laris/features/transactions/presentation/transactions_page
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-/// Status kunci aplikasi sementara di Phase 1 (akan dihubungkan ke PIN Service di Phase 4).
-final isAppLockedProvider =
-    NotifierProvider<AppLockStateNotifier, bool>(AppLockStateNotifier.new);
-
-class AppLockStateNotifier extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void lock() => state = true;
-  void unlock() => state = false;
-}
+/// Status kunci aplikasi yang terhubung langsung ke [authControllerProvider].
+final isAppLockedProvider = Provider<bool>((ref) {
+  return ref.watch(authControllerProvider.select((s) => s.isLocked));
+});
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final isLocked = ref.watch(isAppLockedProvider);

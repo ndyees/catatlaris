@@ -1,6 +1,7 @@
 import 'package:catat_laris/app/app.dart';
 import 'package:catat_laris/core/database/app_database.dart';
 import 'package:catat_laris/core/database/database_provider.dart';
+import 'package:catat_laris/core/security/secure_storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -26,6 +27,9 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           storeProfileProvider.overrideWith((ref) => Stream.value(store)),
+          secureStorageServiceProvider.overrideWithValue(
+            InMemorySecureStorageService(),
+          ),
         ],
         child: const CatatLarisApp(),
       ),
@@ -36,7 +40,7 @@ void main() {
 
   Future<void> disposeApp(WidgetTester tester, AppDatabase db) async {
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.runAsync(db.close);
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
@@ -60,8 +64,10 @@ void main() {
 
       await tester.tap(find.text('Pengaturan').first);
       await tester.pumpAndSettle();
-      expect(find.text('Tampilan Aplikasi'), findsOneWidget);
+      expect(find.text('Profil Toko'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Gelap'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Gelap'));
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));

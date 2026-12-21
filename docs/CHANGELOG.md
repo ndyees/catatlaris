@@ -38,3 +38,17 @@ Semua perubahan penting pada proyek **Catat Laris** dicatat di dokumen ini berda
 - Seed data referensi operasional bawaan PRD (3 metode pembayaran dasar, 7 kategori pengeluaran PRD, profil toko default, pengaturan inventori default).
 - Dukungan snapshot bersih SQLite `VACUUM INTO` (`exportCleanSnapshot`) untuk fondasi Backup Phase 11.
 - Pengujian menyeluruh Phase 2 & 3: `flutter analyze` **0 issues**, `flutter test` **24/24 passed** termasuk uji persistensi file close/reopen dan rollback transaksi atomik.
+
+## [0.3.0-phase4-5] - 2026-12-21
+
+### Added — Phase 4 (Authentication & Security)
+- `CryptoService` (`lib/core/security/crypto_service.dart`): PBKDF2-HMAC-SHA256 (120.000 iterasi + salt acak 16 byte, constant-time verification), AES-256-GCM untuk persiapan Backup, SHA-256 checksum, dan generator Kode Pemulihan 16 karakter offline.
+- `SecureStorageService` (`lib/core/security/secure_storage_service.dart`): abstraksi `FlutterSecureStorage` + `InMemorySecureStorageService` untuk pengujian; material sensitif PIN & Recovery Key tidak pernah disimpan ke SQLite maupun backup.
+- `PinRepositoryImpl` & `AuthController`: aktivasi PIN, verifikasi PIN, lockout progresif (5x -> 30 dtk, 8x -> 2 mnt, 10x -> 5 mnt), ganti PIN dengan verifikasi PIN lama, nonaktifkan PIN, regenerasi & pemulihan lupa PIN offline, timer auto-lock, serta `WidgetsBindingObserver` + `Listener` di `CatatLarisApp`.
+- `LockScreen` interaktif (keypad sentuh + dukungan keyboard fisik + countdown lockout + modal pemulihan), tombol cepat Kunci Aplikasi di AppBar saat PIN aktif, serta `SettingsPage` lengkap (Profil Toko `store_profile`, Keamanan PIN & Auto-Lock, Metode Pembayaran kustom `payment_methods`, dan Tema Light/Dark/System).
+
+### Added — Phase 5 (Product Management)
+- `FileStorageService` (`lib/core/services/file_storage_service.dart`): salin foto produk ke folder internal `photos/` dengan path relatif portabel lintas perangkat.
+- `ProductRepository` & `product_providers.dart`: CRUD Produk (dengan harga modal opsional `NULL` dan soft-delete non-destruktif), Kategori, Varian produk, dan Grup Modifier + Items, beserta pencatatan `stock_movements` stok awal secara atomik.
+- `ProductsPage` 3-tab (`Produk`, `Kategori`, `Modifier & Tambahan`) dengan pencarian real-time, filter kategori/status/modal belum diisi, tabel responsif desktop/kartu mobile, dan modal form lengkap (`product_form_dialog.dart`, `category_and_modifier_dialogs.dart`).
+- Pengujian menyeluruh Phase 4 & 5: `flutter analyze` **0 issues**, `flutter test` **38/38 passed** tanpa regresi.

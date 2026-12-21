@@ -60,9 +60,9 @@ void main() {
         // 2–11. Navigasi ke seluruh 10 modul lainnya via sidebar desktop
         final targets = <(String navLabel, String expectedText)>[
           ('Kasir', 'Keranjang (0)'),
-          ('Keuangan', 'Rekap Keuangan'),
+          ('Keuangan', 'Keuangan'),
           ('Kalkulator', 'Laba & Margin'),
-          ('Masukan', 'Perangkat Sedang Offline'),
+          ('Masukan', 'Halaman ini hanya bisa diakses ketika online'),
           ('Produk & Kategori', 'Produk & Kategori'),
           ('Riwayat Transaksi', 'Riwayat Transaksi'),
           ('Pengeluaran', 'Pengeluaran'),

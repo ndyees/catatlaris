@@ -375,7 +375,7 @@ class _StoreProfileSection extends ConsumerWidget {
       actions: [
         SecondaryButton(
           label: 'Batal',
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
         ),
         PrimaryButton(
           label: 'Simpan Profil',
@@ -408,7 +408,7 @@ class _StoreProfileSection extends ConsumerWidget {
                   ),
                 );
             if (context.mounted) {
-              Navigator.of(context).pop();
+              Navigator.of(context, rootNavigator: true).pop();
               AppSnackbar.showSuccess(context, 'Profil toko diperbarui.');
             }
           },
@@ -529,7 +529,7 @@ class _PaymentMethodsSection extends ConsumerWidget {
       actions: [
         SecondaryButton(
           label: 'Batal',
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
         ),
         PrimaryButton(
           label: 'Tambah',
@@ -545,7 +545,7 @@ class _PaymentMethodsSection extends ConsumerWidget {
                   ),
                 );
             if (context.mounted) {
-              Navigator.of(context).pop();
+              Navigator.of(context, rootNavigator: true).pop();
               AppSnackbar.showSuccess(
                 context,
                 'Metode pembayaran ditambahkan.',

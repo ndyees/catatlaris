@@ -38,7 +38,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Kalkulator Laba'), findsOneWidget);
+      expect(find.text('Kalkulator'), findsOneWidget);
       expect(find.text('Laba & Margin'), findsOneWidget);
 
       // Default input (25.000 jual - 12.000 modal = Rp 13.000 laba, 52.0% margin)

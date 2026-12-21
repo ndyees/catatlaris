@@ -68,7 +68,7 @@ Future<void> showRecoveryKeyNoticeDialog(
       PrimaryButton(
         label: 'Saya Sudah Mencatatnya',
         icon: LucideIcons.check,
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
       ),
     ],
   );

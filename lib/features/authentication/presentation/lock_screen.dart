@@ -290,76 +290,111 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       style: theme.textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      'Masukkan PIN 6 digit untuk membuka aplikasi',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: semantic.textSecondary,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(AppConstants.pinLength, (index) {
-                        final filled = index < _pin.length;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 120),
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                          width: 16,
-                          height: 16,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: filled
-                                ? theme.colorScheme.primary
-                                : Colors.transparent,
-                            border: Border.all(
-                              color: _errorMessage != null
-                                  ? theme.colorScheme.error
-                                  : theme.colorScheme.primary,
-                              width: 2,
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    if (_verifying)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                        child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                    if (isLockedOut) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.lg,
                         ),
-                      )
-                    else if (isLockedOut)
-                      AppInfoBanner(
-                        tone: StatusTone.danger,
-                        title: 'Akses Sementara Dibatasi',
-                        message:
-                            'Silakan tunggu ${remainingSeconds + 1} detik lagi atau gunakan Kode Pemulihan.',
-                      )
-                    else if (_errorMessage != null)
-                      AppInfoBanner(
-                        tone: StatusTone.danger,
-                        message: _errorMessage!,
-                      )
-                    else
+                        decoration: BoxDecoration(
+                          color: semantic.brandWarmSurface,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusMd,
+                          ),
+                          border: Border.all(color: semantic.border),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${remainingSeconds + 1} detik',
+                              style: theme.textTheme.displaySmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            TextButton.icon(
+                              onPressed: _openRecoveryFlow,
+                              style: TextButton.styleFrom(
+                                foregroundColor: theme.colorScheme.primary,
+                              ),
+                              icon: const Icon(LucideIcons.keyRound, size: 16),
+                              label: const Text('Atau gunakan kode pemulihan'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        'Masukkan PIN 6 digit untuk membuka aplikasi',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: semantic.textSecondary,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: List.generate(AppConstants.pinLength, (index) {
+                          final filled = index < _pin.length;
+                          return AnimatedContainer(
+                            duration: const Duration(milliseconds: 120),
+                            margin: const EdgeInsets.symmetric(horizontal: 8),
+                            width: 16,
+                            height: 16,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: filled
+                                  ? theme.colorScheme.primary
+                                  : Colors.transparent,
+                              border: Border.all(
+                                color: _errorMessage != null
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.primary,
+                                width: 2,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
                       const SizedBox(height: AppSpacing.md),
-                    const SizedBox(height: AppSpacing.md),
-                    _PinKeypad(
-                      disabled: _verifying || isLockedOut,
-                      onDigit: _appendDigit,
-                      onClear: _clear,
-                      onBackspace: _backspace,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    TextButton.icon(
-                      onPressed: _openRecoveryFlow,
-                      icon: const Icon(LucideIcons.keyRound, size: 16),
-                      label: const Text('Lupa PIN? Gunakan Kode Pemulihan'),
-                    ),
+                      if (_verifying)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            vertical: AppSpacing.xs,
+                          ),
+                          child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.4),
+                          ),
+                        )
+                      else if (_errorMessage != null)
+                        AppInfoBanner(
+                          tone: StatusTone.danger,
+                          message: _errorMessage!,
+                        )
+                      else
+                        const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.md),
+                      _PinKeypad(
+                        disabled: _verifying,
+                        onDigit: _appendDigit,
+                        onClear: _clear,
+                        onBackspace: _backspace,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextButton.icon(
+                        onPressed: _openRecoveryFlow,
+                        icon: const Icon(LucideIcons.keyRound, size: 16),
+                        label: const Text('Lupa PIN? Gunakan Kode Pemulihan'),
+                      ),
+                    ],
                   ],
                 ),
               ),

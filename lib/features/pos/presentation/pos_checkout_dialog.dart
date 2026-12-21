@@ -459,7 +459,7 @@ Future<void> showSaleCompletedReceiptDialog(
       PrimaryButton(
         label: 'Transaksi Baru',
         icon: LucideIcons.plus,
-        onPressed: () => Navigator.of(context).pop(),
+        onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
       ),
     ],
   );

@@ -128,7 +128,7 @@ class FinancePage extends ConsumerWidget {
     final (rangeStart, rangeEnd) = filter.resolveRange();
 
     return ModuleScaffold(
-      title: 'Rekap Keuangan',
+      title: 'Keuangan',
       subtitle:
           '${DateFormatter.formatDate(rangeStart)} – ${DateFormatter.formatDate(rangeEnd)}',
       actions: [

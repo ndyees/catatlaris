@@ -43,7 +43,7 @@ class _ProfitCalculatorPageState extends ConsumerState<ProfitCalculatorPage>
   @override
   Widget build(BuildContext context) {
     return ModuleScaffold(
-      title: 'Kalkulator Laba',
+      title: 'Kalkulator',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -564,8 +564,6 @@ class _TargetAndBepTabState extends ConsumerState<_TargetAndBepTab> {
                               child: StatisticCard(
                                 label: 'BEP (Unit Terjual)',
                                 value: '${bepRes.bepUnitsRoundedUp} unit',
-                                subtitle:
-                                    'Eksak: ${bepRes.bepUnitsExact!.toStringAsFixed(1)} unit',
                                 icon: LucideIcons.package,
                                 tone: StatusTone.info,
                               ),
@@ -575,8 +573,6 @@ class _TargetAndBepTabState extends ConsumerState<_TargetAndBepTab> {
                               child: StatisticCard.currency(
                                 label: 'BEP (Omzet Minimal)',
                                 amount: bepRes.bepRevenue!,
-                                subtitle:
-                                    'Margin kontribusi ${CurrencyFormatter.format(bepRes.contributionMarginPerUnit)}/unit',
                                 icon: LucideIcons.target,
                                 tone: StatusTone.success,
                               ),

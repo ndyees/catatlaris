@@ -80,22 +80,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Kritik & Saran'), findsOneWidget);
-      expect(find.text('Perangkat Sedang Offline'), findsOneWidget);
-
-      await tester.enterText(
-        find.byType(TextFormField).at(0),
-        'Saran shortcut keyboard kasir',
+      expect(find.text('Masukan'), findsOneWidget);
+      expect(
+        find.text('Halaman ini hanya bisa diakses ketika online'),
+        findsOneWidget,
       );
-      await tester.enterText(
-        find.byType(TextFormField).at(1),
-        'Tambahkan shortcut F2 untuk fokus ke pencarian produk pada halaman kasir.',
-      );
-      await tester.tap(find.text('Kirim Masukan'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Saran shortcut keyboard kasir'), findsAtLeastNWidgets(1));
-      expect(find.text('Draf Lokal'), findsWidgets);
+      expect(find.text('Formulir Masukan Baru'), findsNothing);
     });
 
     testWidgets('DashboardPage renders real SQLite KPIs, BarChart, top product, low stock, and privacy toggle', (tester) async {

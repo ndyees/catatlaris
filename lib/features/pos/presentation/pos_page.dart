@@ -78,7 +78,7 @@ class PosPage extends ConsumerWidget {
     }
 
     if (activeVariants.isEmpty && activeGroups.isEmpty) {
-      ref.read(cartControllerProvider.notifier).addItem(product: product);
+      ref.read(cartControllerProvider.notifier).toggleSimpleProduct(product);
       return;
     }
 
@@ -106,7 +106,7 @@ class PosPage extends ConsumerWidget {
     final cart = ref.watch(cartControllerProvider);
 
     return ModuleScaffold(
-      title: 'Kasir (POS)',
+      title: 'Kasir',
       padding: EdgeInsets.zero,
       actions: [
         SecondaryButton(
@@ -252,7 +252,7 @@ class _PosCatalogPane extends ConsumerWidget {
                           currentStock: p.currentStock,
                           minStock: p.minStock,
                           unit: p.unit,
-                          hasCostPrice: p.costPrice != null,
+                          hasCostPrice: true,
                           cartQuantity: cart.quantityForProduct(p.id),
                           isActive: p.isActive,
                           allowNegativeStock: allowNegative,

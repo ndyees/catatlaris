@@ -111,16 +111,21 @@ class AppDataTable<T> extends StatelessWidget {
                     for (final col in columns)
                       Expanded(
                         flex: col.flex,
-                        child: Align(
-                          alignment: col.numeric
-                              ? Alignment.centerRight
-                              : col.alignment,
-                          child: Text(
-                            col.label,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                          ),
+                          child: Align(
+                            alignment: col.numeric
+                                ? Alignment.centerRight
+                                : col.alignment,
+                            child: Text(
+                              col.label,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
@@ -147,11 +152,16 @@ class AppDataTable<T> extends StatelessWidget {
                           for (final col in columns)
                             Expanded(
                               flex: col.flex,
-                              child: Align(
-                                alignment: col.numeric
-                                    ? Alignment.centerRight
-                                    : col.alignment,
-                                child: col.cellBuilder(context, item),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.xs,
+                                ),
+                                child: Align(
+                                  alignment: col.numeric
+                                      ? Alignment.centerRight
+                                      : col.alignment,
+                                  child: col.cellBuilder(context, item),
+                                ),
                               ),
                             ),
                         ],

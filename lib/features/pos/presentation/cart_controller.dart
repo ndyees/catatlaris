@@ -22,6 +22,32 @@ class CartController extends Notifier<CartState> {
   @override
   CartState build() => const CartState();
 
+  /// Toggle produk sederhana (tanpa varian/modifier) di katalog Kasir:
+  /// - Belum ada di keranjang -> tambahkan 1 unit.
+  /// - Sudah ada di keranjang -> batal / hapus dari keranjang (penambahan qty lewat panel kanan).
+  void toggleSimpleProduct(ProductRecord product) {
+    final exists = state.items.any(
+      (i) =>
+          i.product.id == product.id &&
+          i.variant == null &&
+          i.modifiers.isEmpty,
+    );
+    if (exists) {
+      state = state.copyWith(
+        items: state.items
+            .where(
+              (i) =>
+                  !(i.product.id == product.id &&
+                      i.variant == null &&
+                      i.modifiers.isEmpty),
+            )
+            .toList(),
+      );
+    } else {
+      addItem(product: product);
+    }
+  }
+
   /// Menambahkan item ke keranjang; menggabungkan kuantitas jika produk, varian,
   /// modifier, dan catatan sama persis.
   void addItem({

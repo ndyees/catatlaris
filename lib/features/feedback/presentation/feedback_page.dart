@@ -160,11 +160,10 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
   Widget build(BuildContext context) {
     final connectivityAsync = ref.watch(feedbackConnectivityProvider);
     final draftsAsync = ref.watch(feedbackDraftsProvider);
-    final remoteClient = ref.watch(feedbackRemoteClientProvider);
     final isOnline = connectivityAsync.value ?? false;
 
     return ModuleScaffold(
-      title: 'Kritik & Saran',
+      title: 'Masukan',
       actions: [
         SecondaryButton(
           label: 'Cek Koneksi',
@@ -172,71 +171,54 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
           onPressed: () => ref.invalidate(feedbackConnectivityProvider),
         ),
       ],
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 920;
-          final banner = _buildConnectivityBanner(
-            context,
-            connectivityAsync: connectivityAsync,
-            isSupabaseConfigured: remoteClient.isConfigured,
-          );
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (banner != null) ...[
-                  banner,
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                if (isWide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 6,
-                        child: _buildFormCard(context, isOnline: isOnline),
+      body: connectivityAsync.isLoading
+          ? const AppLoadingState(message: 'Memeriksa koneksi internet...')
+          : !isOnline
+              ? AppEmptyState(
+                  icon: LucideIcons.wifiOff,
+                  title: 'Halaman ini hanya bisa diakses ketika online',
+                  actionLabel: 'Cek Koneksi',
+                  onAction: () => ref.invalidate(feedbackConnectivityProvider),
+                )
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 920;
+                    return SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (isWide)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 6,
+                                  child: _buildFormCard(
+                                    context,
+                                    isOnline: isOnline,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  flex: 5,
+                                  child: _buildDraftHistoryCard(
+                                    context,
+                                    draftsAsync,
+                                  ),
+                                ),
+                              ],
+                            )
+                          else ...[
+                            _buildFormCard(context, isOnline: isOnline),
+                            const SizedBox(height: AppSpacing.md),
+                            _buildDraftHistoryCard(context, draftsAsync),
+                          ],
+                        ],
                       ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        flex: 5,
-                        child: _buildDraftHistoryCard(context, draftsAsync),
-                      ),
-                    ],
-                  )
-                else ...[
-                  _buildFormCard(context, isOnline: isOnline),
-                  const SizedBox(height: AppSpacing.md),
-                  _buildDraftHistoryCard(context, draftsAsync),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
+                    );
+                  },
+                ),
     );
-  }
-
-  Widget? _buildConnectivityBanner(
-    BuildContext context, {
-    required AsyncValue<bool> connectivityAsync,
-    required bool isSupabaseConfigured,
-  }) {
-    final isOnline = connectivityAsync.value ?? false;
-    if (connectivityAsync.isLoading) {
-      return null;
-    }
-
-    if (!isOnline) {
-      return const AppInfoBanner(
-        title: 'Perangkat Sedang Offline',
-        message:
-            'Pengiriman Kritik & Saran memerlukan koneksi internet. Masukan Anda akan disimpan sebagai draf lokal untuk dikirim saat online.',
-        tone: StatusTone.warning,
-        icon: LucideIcons.wifiOff,
-      );
-    }
-
-    return null;
   }
 
   Widget _buildFormCard(BuildContext context, {required bool isOnline}) {

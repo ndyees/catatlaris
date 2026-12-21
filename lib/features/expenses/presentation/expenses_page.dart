@@ -113,7 +113,6 @@ class ExpensesPage extends ConsumerWidget {
     return AppModal.show<void>(
       context,
       title: existing == null ? 'Catat Pengeluaran' : 'Edit Pengeluaran',
-      subtitle: 'Pengeluaran otomatis memengaruhi estimasi laba bersih periode terkait.',
       body: _ExpenseFormBody(
         categories: categories,
         existing: existing,

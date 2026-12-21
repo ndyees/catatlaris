@@ -307,15 +307,15 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           PrimaryButton(
             label: 'Buat Backup Pengaman Dulu (Disarankan)',
             icon: LucideIcons.shieldCheck,
-            onPressed: () =>
-                Navigator.of(context).pop(_PreRestoreChoice.backupFirst),
+            onPressed: () => Navigator.of(context, rootNavigator: true)
+                .pop(_PreRestoreChoice.backupFirst),
           ),
           const SizedBox(height: 10),
           SecondaryButton(
             label: 'Lewati & Lanjut Pilih File Backup',
             icon: LucideIcons.folderOpen,
-            onPressed: () =>
-                Navigator.of(context).pop(_PreRestoreChoice.continueDirectly),
+            onPressed: () => Navigator.of(context, rootNavigator: true)
+                .pop(_PreRestoreChoice.continueDirectly),
           ),
         ],
       ),
@@ -384,13 +384,15 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             children: [
               SecondaryButton(
                 label: 'Batal',
-                onPressed: () => Navigator.of(context).pop(false),
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).pop(false),
               ),
               const SizedBox(width: 10),
               PrimaryButton(
                 label: 'Ya, Pulihkan Data',
                 icon: LucideIcons.rotateCcw,
-                onPressed: () => Navigator.of(context).pop(true),
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).pop(true),
               ),
             ],
           ),

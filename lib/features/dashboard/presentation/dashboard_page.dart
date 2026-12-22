@@ -138,7 +138,9 @@ class _StoreHeaderCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          store?.name ?? 'Usaha Kuliner Saya',
+                          (store?.name.trim().isNotEmpty ?? false)
+                              ? store!.name
+                              : 'Catat Laris',
                           style: theme.textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),

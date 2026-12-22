@@ -64,7 +64,7 @@ void main() {
     test('seeds default store profile, inventory settings, payment methods, and expense categories', () async {
       final store = await db.getStoreProfile();
       expect(store, isNotNull);
-      expect(store!.name, 'Usaha Kuliner Saya');
+      expect(store!.name, isEmpty);
       expect(store.currencySymbol, 'Rp');
 
       final invSettings = await db.operationsDao.getInventorySettings();
@@ -92,7 +92,7 @@ void main() {
       expect(await db.getSetting(AppSettingKeys.themeMode), 'light');
 
       final first = await db.watchStoreProfile().first;
-      expect(first?.name, 'Usaha Kuliner Saya');
+      expect(first?.name, isEmpty);
     });
   });
 

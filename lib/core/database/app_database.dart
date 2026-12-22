@@ -127,8 +127,7 @@ class AppDatabase extends _$AppDatabase {
       await into(storeProfiles).insert(
         StoreProfilesCompanion.insert(
           id: IdGenerator.newId(),
-          name: 'Usaha Kuliner Saya',
-          businessType: const Value('UMKM Kuliner'),
+          name: '',
           receiptFooter: const Value('Terima kasih telah berbelanja!'),
           createdAt: now,
           updatedAt: now,

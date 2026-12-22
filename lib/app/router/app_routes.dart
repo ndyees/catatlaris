@@ -16,6 +16,7 @@ abstract final class AppRoutes {
   static const String backup = '/backup';
   static const String settings = '/settings';
 
-  // Keamanan PIN
+  // Keamanan PIN & Onboarding
   static const String lock = '/lock';
+  static const String storeSetup = '/setup-store';
 }

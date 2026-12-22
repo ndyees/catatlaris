@@ -4,6 +4,7 @@ import 'package:catat_laris/core/database/database_provider.dart';
 import 'package:catat_laris/core/security/secure_storage_service.dart';
 import 'package:catat_laris/features/feedback/data/feedback_repository.dart';
 import 'package:catat_laris/features/feedback/domain/feedback_models.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -24,6 +25,11 @@ void main() {
       'navigates cleanly across all 11 screens on Desktop (1280x800) with zero exceptions',
       (tester) async {
         final db = AppDatabase.forTesting();
+        await tester.runAsync(
+          () => db.updateStoreProfile(
+            const StoreProfilesCompanion(name: Value('Kedai QA Desktop')),
+          ),
+        );
         final store = await tester.runAsync(() => db.getStoreProfile());
 
         tester.view.physicalSize = const Size(1280, 800);
@@ -101,6 +107,11 @@ void main() {
       'navigates cleanly across mobile BottomNav and Drawer (390x844) with zero exceptions',
       (tester) async {
         final db = AppDatabase.forTesting();
+        await tester.runAsync(
+          () => db.updateStoreProfile(
+            const StoreProfilesCompanion(name: Value('Kedai QA Desktop')),
+          ),
+        );
         final store = await tester.runAsync(() => db.getStoreProfile());
 
         tester.view.physicalSize = const Size(390, 844);
@@ -162,6 +173,21 @@ void main() {
 
         // Pastikan GoRouter tidak ter-pop ke layar hitam dan halaman Backup tetap tampil
         expect(find.text('Backup Manual Lokal'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Pastikan saat berada di Kelola Usaha (Backup), NavigationBar tidak menampilkan indikator aktif
+        final navThemeOnSecondary = tester.widget<NavigationBarTheme>(
+          find.ancestor(
+            of: find.byType(NavigationBar),
+            matching: find.byType(NavigationBarTheme),
+          ),
+        );
+        expect(navThemeOnSecondary.data.indicatorColor, Colors.transparent);
+
+        // Kembali ke Dashboard dari Kelola Usaha via BottomNav
+        await tester.tap(find.text('Dashboard').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Omzet Bersih Hari Ini'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

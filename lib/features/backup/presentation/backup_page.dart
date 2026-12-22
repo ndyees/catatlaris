@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:catat_laris/app/theme/app_colors.dart';
@@ -284,9 +285,17 @@ class _BackupPageState extends ConsumerState<BackupPage> {
 
     setState(() => _isRestoring = true);
     try {
-      await ref.read(backupServiceProvider).restoreFromBackup(
+      await ref
+          .read(backupServiceProvider)
+          .restoreFromBackup(
             backupFile: targetFile,
             passphrase: passphrase,
+          )
+          .timeout(
+            const Duration(seconds: 30),
+            onTimeout: () => throw TimeoutException(
+              'Proses restore melebihi batas waktu 30 detik.',
+            ),
           );
       if (!mounted) return;
       ref.invalidate(autoBackupSettingsProvider);
@@ -294,6 +303,13 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         context,
         'Restore selesai! Seluruh database dan foto produk telah dipulihkan.',
       );
+    } on TimeoutException catch (e) {
+      if (mounted) {
+        AppSnackbar.showError(
+          context,
+          e.message ?? 'Proses restore melebihi batas waktu.',
+        );
+      }
     } on AppException catch (e) {
       if (mounted) AppSnackbar.showError(context, e.message);
     } catch (e) {

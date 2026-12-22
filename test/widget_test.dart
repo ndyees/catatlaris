@@ -2,6 +2,8 @@ import 'package:catat_laris/app/app.dart';
 import 'package:catat_laris/core/database/app_database.dart';
 import 'package:catat_laris/core/database/database_provider.dart';
 import 'package:catat_laris/core/security/secure_storage_service.dart';
+import 'package:catat_laris/features/onboarding/presentation/store_setup_screen.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -15,8 +17,16 @@ void main() {
   Future<AppDatabase> pumpApp(
     WidgetTester tester, {
     required Size surfaceSize,
+    String initialStoreName = 'Kedai Kopi Uji',
   }) async {
     final db = AppDatabase.forTesting();
+    if (initialStoreName.isNotEmpty) {
+      await tester.runAsync(
+        () => db.updateStoreProfile(
+          StoreProfilesCompanion(name: Value(initialStoreName)),
+        ),
+      );
+    }
     final store = await tester.runAsync(() => db.getStoreProfile());
 
     tester.view.physicalSize = surfaceSize;
@@ -26,7 +36,8 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
-          storeProfileProvider.overrideWith((ref) => Stream.value(store)),
+          if (initialStoreName.isNotEmpty)
+            storeProfileProvider.overrideWith((ref) => Stream.value(store)),
           secureStorageServiceProvider.overrideWithValue(
             InMemorySecureStorageService(),
           ),
@@ -54,7 +65,7 @@ void main() {
       addTearDown(() => disposeApp(tester, db));
 
       expect(find.text('Catat Laris'), findsOneWidget);
-      expect(find.text('Usaha Kuliner Saya'), findsOneWidget);
+      expect(find.text('Kedai Kopi Uji'), findsOneWidget);
       expect(find.text('Menu Utama'), findsOneWidget);
       expect(find.text('Kelola Usaha'), findsOneWidget);
 
@@ -86,6 +97,27 @@ void main() {
       expect(find.text('Keuangan'), findsOneWidget);
       expect(find.text('Kalkulator'), findsOneWidget);
       expect(find.text('Masukan'), findsOneWidget);
+    });
+
+    testWidgets('prompts new user to fill store name before entering Dashboard', (
+      tester,
+    ) async {
+      final db = await pumpApp(
+        tester,
+        surfaceSize: const Size(1280, 800),
+        initialStoreName: '',
+      );
+      addTearDown(() => disposeApp(tester, db));
+
+      expect(find.byType(StoreSetupScreen), findsOneWidget);
+      expect(find.text('Selamat Datang di Catat Laris'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), 'Warung Bakso Maju');
+      await tester.tap(find.text('Mulai Aplikasi'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StoreSetupScreen), findsNothing);
+      expect(find.text('Warung Bakso Maju'), findsOneWidget);
     });
   });
 }

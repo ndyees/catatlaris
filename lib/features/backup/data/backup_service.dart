@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +16,7 @@ import 'package:catat_laris/core/utils/id_generator.dart';
 import 'package:catat_laris/features/backup/domain/backup_models.dart';
 import 'package:cryptography/cryptography.dart' show SecretBoxAuthenticationError;
 import 'package:drift/drift.dart';
+import 'package:drift/native.dart' show NativeDatabase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
@@ -340,6 +342,20 @@ class BackupService {
     required File file,
     String? passphrase,
   }) async {
+    final decoded = await _decodeAndVerifyArchive(
+      file: file,
+      passphrase: passphrase,
+    );
+    return decoded.verification;
+  }
+
+  /// Mendekripsi (jika terenkripsi), mendekompresi ZIP, dan memverifikasi manifest + SHA-256
+  /// dalam **satu kali jalan** (menghindari dekripsi PBKDF2 berulang kali).
+  Future<({BackupVerificationResult verification, Archive archive})>
+      _decodeAndVerifyArchive({
+    required File file,
+    String? passphrase,
+  }) async {
     if (!file.existsSync()) {
       throw const NotFoundException('File backup tidak ditemukan.');
     }
@@ -438,7 +454,7 @@ class BackupService {
       verifiedCount++;
     }
 
-    return BackupVerificationResult(
+    final verification = BackupVerificationResult(
       filePath: file.path,
       fileName: p.basename(file.path),
       fileSizeBytes: rawBytes.length,
@@ -447,6 +463,7 @@ class BackupService {
       manifest: manifest,
       verifiedEntryCount: verifiedCount,
     );
+    return (verification: verification, archive: archive);
   }
 
   /// Memulihkan database dan foto produk dari file backup yang terverifikasi secara aman.
@@ -456,188 +473,235 @@ class BackupService {
     required File backupFile,
     String? passphrase,
   }) async {
-    // 1. Validasi menyeluruh arsip backup sebelum menyentuh data aktif
-    final verification = await inspectBackupFile(
-      file: backupFile,
-      passphrase: passphrase,
-    );
-    if (!verification.isSchemaCompatible) {
-      throw ValidationException(
-        'Versi database backup (v${verification.manifest.schemaVersion}) lebih baru '
-        'dari versi aplikasi saat ini (v${AppConstants.databaseSchemaVersion}). '
-        'Perbarui aplikasi Catat Laris terlebih dahulu.',
-      );
-    }
-
-    final rawBytes = await backupFile.readAsBytes();
-    final zipBytes = verification.isEncrypted
-        ? await crypto.decryptAes256Gcm(
-            encryptedPayload: rawBytes,
-            passphrase: passphrase!,
-          )
-        : rawBytes;
-    final archive = ZipDecoder().decodeBytes(zipBytes, verify: true);
-
-    final stageDir =
-        await Directory.systemTemp.createTemp('catat_laris_restore_stage_');
-    final stagedDbFile =
-        File(p.join(stageDir.path, AppConstants.databaseFileName));
-    final stagedPhotosDir =
-        Directory(p.join(stageDir.path, AppConstants.photosDirectoryName));
-    await stagedPhotosDir.create(recursive: true);
-
+    var currentStep = 'verifikasi arsip backup';
     try {
-      // 2. Ekstrak database & foto ke direktori staging sementara
-      for (final item in archive.files) {
-        if (!item.isFile) continue;
-        final content = item.content as List<int>;
-        if (item.name == verification.manifest.databaseEntry) {
-          await stagedDbFile.writeAsBytes(content, flush: true);
-        } else if (item.name
-            .startsWith('${AppConstants.photosDirectoryName}/')) {
-          final safeBase = p.basename(item.name);
-          if (safeBase.isEmpty || safeBase == '.' || safeBase == '..') continue;
-          final outPhoto = File(p.join(stagedPhotosDir.path, safeBase));
-          await outPhoto.writeAsBytes(content, flush: true);
-        }
-      }
+      // 1. Validasi & dekode arsip backup dalam satu kali jalan
+      final decoded = await _decodeAndVerifyArchive(
+        file: backupFile,
+        passphrase: passphrase,
+      );
+      final verification = decoded.verification;
+      final archive = decoded.archive;
 
-      if (!stagedDbFile.existsSync()) {
-        throw const ValidationException(
-          'Gagal mengekstrak database dari arsip backup.',
+      if (!verification.isSchemaCompatible) {
+        throw ValidationException(
+          'Versi database backup (v${verification.manifest.schemaVersion}) lebih baru '
+          'dari versi aplikasi saat ini (v${AppConstants.databaseSchemaVersion}). '
+          'Perbarui aplikasi Catat Laris terlebih dahulu.',
         );
       }
 
-      // 3. Verifikasi integritas database hasil ekstraksi sebelum menimpa DB live
-      final stagedOk = await _verifySqliteFileIntegrity(stagedDbFile);
-      if (!stagedOk) {
-        throw const ValidationException(
-          'Database di dalam file backup rusak (gagal integrity_check).',
-        );
-      }
-
-      // 4. Tutup koneksi database aktif sebelum menukar file fisik
-      final liveDbFile = await _databaseFileResolver();
-      final photosDir = await fileStorage.getPhotosDirectory();
-      final rollbackDbFile = File('${liveDbFile.path}.rollback');
-      final rollbackPhotosDir = Directory('${photosDir.path}.rollback');
-
-      if (closeCurrentDatabase != null) {
-        await closeCurrentDatabase!();
-      } else {
-        await dbGetter().close();
-      }
+      final stageDir =
+          await Directory.systemTemp.createTemp('catat_laris_restore_stage_');
+      final stagedDbFile =
+          File(p.join(stageDir.path, AppConstants.databaseFileName));
+      final stagedPhotosDir =
+          Directory(p.join(stageDir.path, AppConstants.photosDirectoryName));
+      await stagedPhotosDir.create(recursive: true);
 
       try {
-        // 5. Simpan salinan rollback dari kondisi saat ini
-        if (liveDbFile.existsSync()) {
-          await liveDbFile.copy(rollbackDbFile.path);
-        }
-        if (rollbackPhotosDir.existsSync()) {
-          await rollbackPhotosDir.delete(recursive: true);
-        }
-        if (photosDir.existsSync()) {
-          await _copyDirectory(photosDir, rollbackPhotosDir);
-        }
-
-        // 6. Hapus file WAL/SHM lama agar tidak merusak DB hasil restore
-        for (final suffix in const ['-wal', '-shm']) {
-          final sidecar = File('${liveDbFile.path}$suffix');
-          if (sidecar.existsSync()) {
-            await _retryFileOp(() async {
-              if (sidecar.existsSync()) await sidecar.delete();
-            });
+        // 2. Ekstrak database & foto ke direktori staging sementara
+        currentStep = 'ekstraksi file arsip';
+        for (final item in archive.files) {
+          if (!item.isFile) continue;
+          final content = item.content as List<int>;
+          if (item.name == verification.manifest.databaseEntry) {
+            await stagedDbFile.writeAsBytes(content, flush: true);
+          } else if (item.name
+              .startsWith('${AppConstants.photosDirectoryName}/')) {
+            final safeBase = p.basename(item.name);
+            if (safeBase.isEmpty || safeBase == '.' || safeBase == '..') {
+              continue;
+            }
+            final outPhoto = File(p.join(stagedPhotosDir.path, safeBase));
+            await outPhoto.writeAsBytes(content, flush: true);
           }
         }
 
-        // 7. Salin database baru ke lokasi live
-        if (!liveDbFile.parent.existsSync()) {
-          await liveDbFile.parent.create(recursive: true);
-        }
-        await _retryFileOp(() => stagedDbFile.copy(liveDbFile.path));
-
-        // 8. Sinkronkan folder foto produk
-        if (photosDir.existsSync()) {
-          await photosDir.delete(recursive: true);
-        }
-        await photosDir.create(recursive: true);
-        await _copyDirectory(stagedPhotosDir, photosDir);
-
-        // 9. Buka sementara DB hasil restore untuk verifikasi akhir & catat riwayat restore
-        final checkDb = AppDatabase.forFile(liveDbFile);
-        try {
-          final ok = await checkDb.checkIntegrity();
-          if (!ok) {
-            throw const DatabaseAppException(
-              'Database setelah restore gagal verifikasi integritas.',
-            );
-          }
-          await checkDb.operationsDao.insertBackupHistory(
-            BackupHistoryCompanion.insert(
-              id: IdGenerator.newId(),
-              backupType: 'manual',
-              action: 'restore',
-              fileName: verification.fileName,
-              filePath: verification.filePath,
-              fileSizeBytes: Value(verification.fileSizeBytes),
-              isEncrypted: Value(verification.isEncrypted),
-              checksumSha256: Value(verification.archiveChecksumSha256),
-              schemaVersion: verification.manifest.schemaVersion,
-              status: 'verified',
-              createdAt: DateTime.now().millisecondsSinceEpoch,
-            ),
+        if (!stagedDbFile.existsSync()) {
+          throw const ValidationException(
+            'Gagal mengekstrak database dari arsip backup.',
           );
-        } finally {
-          await checkDb.close();
         }
 
-        // 10. Hapus salinan rollback setelah sukses
-        if (rollbackDbFile.existsSync()) {
-          await rollbackDbFile.delete();
+        // 3. Verifikasi integritas database hasil ekstraksi sebelum menimpa DB live
+        currentStep = 'pemeriksaan integritas SQLite';
+        final stagedOk = await _verifySqliteFileIntegrity(stagedDbFile);
+        if (!stagedOk) {
+          throw const ValidationException(
+            'Database di dalam file backup rusak (gagal integrity_check).',
+          );
         }
-        if (rollbackPhotosDir.existsSync()) {
-          await rollbackPhotosDir.delete(recursive: true);
+
+        // 4. Tutup koneksi database aktif sebelum menukar file fisik
+        currentStep = 'menutup koneksi database aktif';
+        final liveDbFile = await _databaseFileResolver();
+        final photosDir = await fileStorage.getPhotosDirectory();
+        final rollbackDbFile = File('${liveDbFile.path}.rollback');
+        final rollbackPhotosDir = Directory('${photosDir.path}.rollback');
+
+        if (closeCurrentDatabase != null) {
+          await closeCurrentDatabase!().timeout(
+            const Duration(seconds: 5),
+            onTimeout: () async {
+              AppLogger.warning(
+                'Timeout menutup database aktif, memaksa tutup instance SQLite',
+                tag: 'Backup',
+              );
+              // ignore: experimental_member_use
+              await NativeDatabase.closeExistingInstances();
+            },
+          );
+        } else {
+          await dbGetter().close().timeout(
+            const Duration(seconds: 5),
+            onTimeout: () {},
+          );
         }
-      } catch (e) {
-        // ROLLBACK OTOMATIS jika gagal saat pertukaran file
-        AppLogger.warning(
-          'Restore gagal di tengah jalan, menjalankan rollback otomatis',
-          tag: 'Backup',
-          data: {'error': e.toString()},
-        );
-        if (rollbackDbFile.existsSync()) {
-          await rollbackDbFile.copy(liveDbFile.path);
-          await rollbackDbFile.delete();
-        }
-        if (rollbackPhotosDir.existsSync()) {
+
+        try {
+          // 5. Simpan salinan rollback dari kondisi saat ini
+          currentStep = 'menyiapkan salinan rollback';
+          if (liveDbFile.existsSync()) {
+            await _retryFileOp(() => liveDbFile.copy(rollbackDbFile.path));
+          }
+          if (rollbackPhotosDir.existsSync()) {
+            await rollbackPhotosDir.delete(recursive: true);
+          }
+          if (photosDir.existsSync()) {
+            await _copyDirectory(photosDir, rollbackPhotosDir);
+          }
+
+          // 6. Hapus file WAL/SHM lama agar tidak merusak DB hasil restore
+          currentStep = 'membersihkan file WAL/SHM lama';
+          for (final suffix in const ['-wal', '-shm']) {
+            final sidecar = File('${liveDbFile.path}$suffix');
+            if (sidecar.existsSync()) {
+              await _retryFileOp(() async {
+                if (sidecar.existsSync()) await sidecar.delete();
+              });
+            }
+          }
+
+          // 7. Salin database baru ke lokasi live
+          currentStep = 'menyalin database hasil restore';
+          if (!liveDbFile.parent.existsSync()) {
+            await liveDbFile.parent.create(recursive: true);
+          }
+          await _retryFileOp(() => stagedDbFile.copy(liveDbFile.path));
+
+          // 8. Sinkronkan folder foto produk
+          currentStep = 'menyinkronkan foto produk';
           if (photosDir.existsSync()) {
             await photosDir.delete(recursive: true);
           }
-          await _copyDirectory(rollbackPhotosDir, photosDir);
-          await rollbackPhotosDir.delete(recursive: true);
-        }
-        rethrow;
-      } finally {
-        // Muat ulang provider database agar UI & DAO selalu memakai koneksi segar
-        reloadDatabaseProviders?.call();
-      }
+          await photosDir.create(recursive: true);
+          await _copyDirectory(stagedPhotosDir, photosDir);
 
-      AppLogger.info(
-        'Restore data lokal berhasil dan terverifikasi',
-        tag: 'Backup',
-        data: {
-          'fileName': verification.fileName,
-          'schemaVersion': verification.manifest.schemaVersion,
-          'photoCount': verification.manifest.photoCount,
-        },
-      );
-      return verification;
-    } finally {
-      if (stageDir.existsSync()) {
-        try {
-          await stageDir.delete(recursive: true);
-        } catch (_) {}
+          // 9. Verifikasi akhir & catat riwayat restore langsung via sqlite3 (cepat & bebas deadlock)
+          currentStep = 'verifikasi akhir database & pencatatan riwayat';
+          _verifyAndRecordRestoreHistorySync(
+            liveDbFile: liveDbFile,
+            verification: verification,
+          );
+
+          // 10. Hapus salinan rollback setelah sukses
+          currentStep = 'membersihkan file rollback';
+          if (rollbackDbFile.existsSync()) {
+            await rollbackDbFile.delete();
+          }
+          if (rollbackPhotosDir.existsSync()) {
+            await rollbackPhotosDir.delete(recursive: true);
+          }
+        } catch (e) {
+          // ROLLBACK OTOMATIS jika gagal saat pertukaran file
+          AppLogger.warning(
+            'Restore gagal pada tahap "$currentStep", menjalankan rollback otomatis',
+            tag: 'Backup',
+            data: {'error': e.toString()},
+          );
+          if (rollbackDbFile.existsSync()) {
+            await _retryFileOp(() => rollbackDbFile.copy(liveDbFile.path));
+            await rollbackDbFile.delete();
+          }
+          if (rollbackPhotosDir.existsSync()) {
+            if (photosDir.existsSync()) {
+              await photosDir.delete(recursive: true);
+            }
+            await _copyDirectory(rollbackPhotosDir, photosDir);
+            await rollbackPhotosDir.delete(recursive: true);
+          }
+          rethrow;
+        } finally {
+          // Muat ulang provider database agar UI & DAO selalu memakai koneksi segar
+          reloadDatabaseProviders?.call();
+        }
+
+        AppLogger.info(
+          'Restore data lokal berhasil dan terverifikasi',
+          tag: 'Backup',
+          data: {
+            'fileName': verification.fileName,
+            'schemaVersion': verification.manifest.schemaVersion,
+            'photoCount': verification.manifest.photoCount,
+          },
+        );
+        return verification;
+      } finally {
+        if (stageDir.existsSync()) {
+          try {
+            await stageDir.delete(recursive: true);
+          } catch (_) {}
+        }
       }
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw BackupAppException('Gagal pada tahap $currentStep: $e');
+    }
+  }
+
+  /// Verifikasi integritas akhir dan tulis catatan restore langsung dengan `sqlite3`
+  /// tanpa membuka instance Drift kedua (menghindari overhead/lock WAL).
+  void _verifyAndRecordRestoreHistorySync({
+    required File liveDbFile,
+    required BackupVerificationResult verification,
+  }) {
+    sqlite3_pkg.Database? rawDb;
+    try {
+      rawDb = sqlite3_pkg.sqlite3.open(liveDbFile.path);
+      final check = rawDb.select('PRAGMA integrity_check;');
+      final ok = check.isNotEmpty &&
+          check.first.values.first?.toString().toLowerCase() == 'ok';
+      if (!ok) {
+        throw const DatabaseAppException(
+          'Database setelah restore gagal verifikasi integritas.',
+        );
+      }
+      rawDb.execute(
+        '''
+        INSERT INTO backup_history (
+          id, backup_type, action, file_name, file_path,
+          file_size_bytes, is_encrypted, checksum_sha256,
+          schema_version, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''',
+        [
+          IdGenerator.newId(),
+          'manual',
+          'restore',
+          verification.fileName,
+          verification.filePath,
+          verification.fileSizeBytes,
+          verification.isEncrypted ? 1 : 0,
+          verification.archiveChecksumSha256,
+          verification.manifest.schemaVersion,
+          'verified',
+          DateTime.now().millisecondsSinceEpoch,
+        ],
+      );
+    } finally {
+      rawDb?.close();
     }
   }
 
@@ -778,17 +842,29 @@ class BackupService {
   }
 }
 
-final backupServiceProvider = Provider<BackupService>((ref) {
-  return BackupService(
-    dbGetter: () => ref.read(appDatabaseProvider),
-    fileStorage: ref.read(fileStorageServiceProvider),
-    crypto: ref.read(cryptoServiceProvider),
-    closeCurrentDatabase: () => ref.read(appDatabaseProvider).close(),
-    reloadDatabaseProviders: () {
-      ref.invalidate(appDatabaseProvider);
-    },
-  );
-});
+final Provider<BackupService> backupServiceProvider = Provider<BackupService>(
+  (ref) {
+    return BackupService(
+      dbGetter: () => ref.read(appDatabaseProvider),
+      fileStorage: ref.read(fileStorageServiceProvider),
+      crypto: ref.read(cryptoServiceProvider),
+      closeCurrentDatabase: () async {
+        try {
+          await ref
+              .read(appDatabaseProvider)
+              .close()
+              .timeout(const Duration(seconds: 4));
+        } catch (_) {
+          // ignore: experimental_member_use
+          await NativeDatabase.closeExistingInstances();
+        }
+      },
+      reloadDatabaseProviders: () {
+        ref.invalidate(appDatabaseProvider);
+      },
+    );
+  },
+);
 
 final backupHistoryProvider = StreamProvider<List<BackupHistoryRecord>>((ref) {
   return ref.watch(operationsDaoProvider).watchBackupHistory();

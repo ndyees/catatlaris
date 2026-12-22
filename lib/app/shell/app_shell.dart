@@ -113,7 +113,10 @@ class _AppShellState extends State<AppShell> {
   void _onSelectPrimary(int index) {
     widget.navigationShell.goBranch(
       index,
-      initialLocation: index == widget.navigationShell.currentIndex,
+      // Pastikan menekan Dashboard selalu kembali ke /dashboard (bukan tertahan
+      // pada rute sekunder Kelola Usaha yang berada di branch 0).
+      initialLocation:
+          index == 0 || index == widget.navigationShell.currentIndex,
     );
   }
 
@@ -128,6 +131,11 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final currentLocation = GoRouterState.of(context).uri.path;
+    final isSecondaryRoute = _secondaryNavItems.any(
+      (item) => currentLocation.startsWith(item.route),
+    );
+    final activePrimaryIndex =
+        isSecondaryRoute ? -1 : widget.navigationShell.currentIndex;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -140,7 +148,7 @@ class _AppShellState extends State<AppShell> {
                 _DesktopSidebar(
                   collapsed: _sidebarCollapsed,
                   currentLocation: currentLocation,
-                  activePrimaryIndex: widget.navigationShell.currentIndex,
+                  activePrimaryIndex: activePrimaryIndex,
                   onToggleCollapse: () {
                     setState(() => _sidebarCollapsed = !_sidebarCollapsed);
                   },
@@ -165,7 +173,8 @@ class _AppShellState extends State<AppShell> {
               children: [
                 Builder(
                   builder: (railContext) => NavigationRail(
-                    selectedIndex: widget.navigationShell.currentIndex,
+                    selectedIndex:
+                        isSecondaryRoute ? null : widget.navigationShell.currentIndex,
                     onDestinationSelected: _onSelectPrimary,
                     labelType: NavigationRailLabelType.all,
                     backgroundColor: Theme.of(context).colorScheme.surface,
@@ -203,6 +212,10 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
+        final theme = Theme.of(context);
+        final semantic = context.semanticColors;
+        final baseNavTheme = theme.navigationBarTheme;
+
         return Scaffold(
           drawer: _SecondaryModulesDrawer(
             currentLocation: currentLocation,
@@ -213,20 +226,43 @@ class _AppShellState extends State<AppShell> {
           bottomNavigationBar: DecoratedBox(
             decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(color: context.semanticColors.border),
+                top: BorderSide(color: semantic.border),
               ),
             ),
-            child: NavigationBar(
-              selectedIndex: widget.navigationShell.currentIndex,
-              onDestinationSelected: _onSelectPrimary,
-              destinations: [
-                for (final item in _primaryNavItems)
-                  NavigationDestination(
-                    icon: Icon(item.icon),
-                    selectedIcon: Icon(item.activeIcon),
-                    label: item.label,
-                  ),
-              ],
+            child: NavigationBarTheme(
+              data: isSecondaryRoute
+                  ? baseNavTheme.copyWith(
+                      indicatorColor: Colors.transparent,
+                      overlayColor:
+                          const WidgetStatePropertyAll(Colors.transparent),
+                      iconTheme: WidgetStatePropertyAll(
+                        IconThemeData(
+                          color: semantic.textSecondary,
+                          size: 22,
+                        ),
+                      ),
+                      labelTextStyle: WidgetStatePropertyAll(
+                        theme.textTheme.labelSmall?.copyWith(
+                          color: semantic.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    )
+                  : baseNavTheme,
+              child: NavigationBar(
+                selectedIndex: widget.navigationShell.currentIndex,
+                onDestinationSelected: _onSelectPrimary,
+                destinations: [
+                  for (final item in _primaryNavItems)
+                    NavigationDestination(
+                      icon: Icon(item.icon),
+                      selectedIcon: Icon(
+                        isSecondaryRoute ? item.icon : item.activeIcon,
+                      ),
+                      label: item.label,
+                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -415,6 +451,7 @@ class _SidebarTile extends StatelessWidget {
       color: selected ? theme.colorScheme.primaryContainer : Colors.transparent,
       borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
       child: InkWell(
+        canRequestFocus: false,
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         onTap: onTap,
         child: Container(

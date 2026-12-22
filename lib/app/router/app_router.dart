@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:catat_laris/app/router/app_routes.dart';
 import 'package:catat_laris/app/shell/app_shell.dart';
+import 'package:catat_laris/core/database/database_provider.dart';
 import 'package:catat_laris/features/authentication/presentation/auth_controller.dart';
 import 'package:catat_laris/features/authentication/presentation/lock_screen.dart';
 import 'package:catat_laris/features/backup/presentation/backup_page.dart';
@@ -12,6 +13,7 @@ import 'package:catat_laris/features/expenses/presentation/expenses_page.dart';
 import 'package:catat_laris/features/feedback/presentation/feedback_page.dart';
 import 'package:catat_laris/features/finance/presentation/finance_page.dart';
 import 'package:catat_laris/features/inventory/presentation/inventory_page.dart';
+import 'package:catat_laris/features/onboarding/presentation/store_setup_screen.dart';
 import 'package:catat_laris/features/pos/presentation/pos_page.dart';
 import 'package:catat_laris/features/products/presentation/products_page.dart';
 import 'package:catat_laris/features/profit_calculator/presentation/profit_calculator_page.dart';
@@ -25,18 +27,39 @@ final isAppLockedProvider = Provider<bool>((ref) {
   return ref.watch(authControllerProvider.select((s) => s.isLocked));
 });
 
+/// Status apakah pengguna baru perlu mengisi nama toko terlebih dahulu.
+final needsStoreSetupProvider = Provider<bool>((ref) {
+  final storeAsync = ref.watch(storeProfileProvider);
+  if (storeAsync.isLoading) return false;
+  final name = storeAsync.value?.name.trim() ?? '';
+  return name.isEmpty;
+});
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final isLocked = ref.watch(isAppLockedProvider);
+  final needsStoreSetup = ref.watch(needsStoreSetupProvider);
+
+  final initialLocation = isLocked
+      ? AppRoutes.lock
+      : needsStoreSetup
+          ? AppRoutes.storeSetup
+          : AppRoutes.dashboard;
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: isLocked ? AppRoutes.lock : AppRoutes.dashboard,
+    initialLocation: initialLocation,
     redirect: (context, state) {
-      final goingToLock = state.uri.path == AppRoutes.lock;
-      if (isLocked && !goingToLock) {
-        return AppRoutes.lock;
+      final path = state.uri.path;
+      final goingToLock = path == AppRoutes.lock;
+      final goingToStoreSetup = path == AppRoutes.storeSetup;
+
+      if (isLocked) {
+        return goingToLock ? null : AppRoutes.lock;
       }
-      if (!isLocked && goingToLock) {
+      if (needsStoreSetup) {
+        return goingToStoreSetup ? null : AppRoutes.storeSetup;
+      }
+      if (goingToLock || goingToStoreSetup) {
         return AppRoutes.dashboard;
       }
       return null;
@@ -47,6 +70,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'lock',
         pageBuilder: (context, state) => const NoTransitionPage(
           child: LockScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.storeSetup,
+        name: 'store_setup',
+        pageBuilder: (context, state) => const NoTransitionPage(
+          child: StoreSetupScreen(),
         ),
       ),
       StatefulShellRoute.indexedStack(

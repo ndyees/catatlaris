@@ -462,7 +462,9 @@ class _StoreProfileSection extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                store?.name ?? 'Usaha Kuliner Saya',
+                (store?.name.trim().isNotEmpty ?? false)
+                    ? store!.name
+                    : 'Belum diisi',
                 style: theme.textTheme.titleLarge,
               ),
               if (store?.businessType != null)

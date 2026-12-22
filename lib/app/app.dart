@@ -82,6 +82,9 @@ class _CatatLarisAppState extends ConsumerState<CatatLarisApp>
     final isAuthInitialized = ref.watch(
       authControllerProvider.select((s) => s.isInitialized),
     );
+    final isStoreLoading = ref.watch(
+      storeProfileProvider.select((s) => s.isLoading),
+    );
 
     return Listener(
       behavior: HitTestBehavior.translucent,
@@ -105,7 +108,7 @@ class _CatatLarisAppState extends ConsumerState<CatatLarisApp>
         ],
         routerConfig: router,
         builder: (context, child) {
-          if (!isAuthInitialized) {
+          if (!isAuthInitialized || isStoreLoading) {
             return const _StartupSplashScreen();
           }
           return child ?? const SizedBox.shrink();

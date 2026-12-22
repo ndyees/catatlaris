@@ -7,6 +7,7 @@ import 'package:catat_laris/core/security/secure_storage_service.dart';
 import 'package:catat_laris/features/authentication/presentation/auth_controller.dart';
 import 'package:catat_laris/features/authentication/presentation/lock_screen.dart';
 import 'package:catat_laris/features/products/presentation/products_page.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -24,6 +25,11 @@ void main() {
       final db = AppDatabase.forTesting();
       final secureStorage = InMemorySecureStorageService();
       final fastCrypto = CryptoService(pinIterations: 500, backupIterations: 500);
+      await tester.runAsync(
+        () => db.updateStoreProfile(
+          const StoreProfilesCompanion(name: Value('Kedai Uji PIN')),
+        ),
+      );
       final store = await tester.runAsync(() => db.getStoreProfile());
 
       tester.view.physicalSize = const Size(1280, 800);
@@ -85,7 +91,7 @@ void main() {
 
       // Berhasil terbuka menuju Dashboard
       expect(find.byType(LockScreen), findsNothing);
-      expect(find.text('Usaha Kuliner Saya'), findsOneWidget);
+      expect(find.text('Kedai Uji PIN'), findsOneWidget);
     });
   });
 

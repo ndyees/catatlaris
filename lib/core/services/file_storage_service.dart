@@ -5,15 +5,18 @@ import 'package:catat_laris/core/database/database_connection.dart';
 import 'package:catat_laris/core/utils/id_generator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 /// Layanan manajemen file lokal aplikasi (foto produk, logo, ekspor, backup).
 /// Menyimpan foto produk sebagai path relatif (`photos/<uuid>.ext`) agar
 /// tetap portabel setelah proses Backup & Restore lintas perangkat.
 class FileStorageService {
   FileStorageService({Future<Directory> Function()? rootDirectoryResolver})
-      : _rootDirectoryResolver =
+      : _hasCustomRoot = rootDirectoryResolver != null,
+        _rootDirectoryResolver =
             rootDirectoryResolver ?? resolveAppDataDirectory;
 
+  final bool _hasCustomRoot;
   final Future<Directory> Function() _rootDirectoryResolver;
 
   Future<Directory> getRootDirectory() => _rootDirectoryResolver();
@@ -27,9 +30,23 @@ class FileStorageService {
     return photosDir;
   }
 
+  /// Pada iOS, folder `backups/` dan `exports/` ditempatkan di Documents agar
+  /// langsung terlihat di aplikasi Files bawaan iOS (`UIFileSharingEnabled`).
+  Future<Directory> _getUserAccessibleBaseDirectory() async {
+    if (_hasCustomRoot) return getRootDirectory();
+    if (Platform.isIOS) {
+      final docs = await getApplicationDocumentsDirectory();
+      if (!docs.existsSync()) {
+        await docs.create(recursive: true);
+      }
+      return docs;
+    }
+    return getRootDirectory();
+  }
+
   Future<Directory> getBackupsDirectory() async {
-    final root = await getRootDirectory();
-    final dir = Directory(p.join(root.path, AppConstants.backupsDirectoryName));
+    final base = await _getUserAccessibleBaseDirectory();
+    final dir = Directory(p.join(base.path, AppConstants.backupsDirectoryName));
     if (!dir.existsSync()) {
       await dir.create(recursive: true);
     }
@@ -37,8 +54,8 @@ class FileStorageService {
   }
 
   Future<Directory> getExportsDirectory() async {
-    final root = await getRootDirectory();
-    final dir = Directory(p.join(root.path, AppConstants.exportsDirectoryName));
+    final base = await _getUserAccessibleBaseDirectory();
+    final dir = Directory(p.join(base.path, AppConstants.exportsDirectoryName));
     if (!dir.existsSync()) {
       await dir.create(recursive: true);
     }

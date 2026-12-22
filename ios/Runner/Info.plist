@@ -20,6 +20,10 @@
 	<string>Catat Laris memerlukan akses kamera untuk mengambil foto produk.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Catat Laris memerlukan akses galeri untuk memilih foto produk dan lampiran masukan.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Catat Laris memerlukan izin menyimpan file laporan atau gambar ke perangkat Anda.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>

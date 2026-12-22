@@ -50,6 +50,13 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   }
 
   Future<void> _pickTargetDirectory() async {
+    if (Platform.isIOS) {
+      AppSnackbar.showInfo(
+        context,
+        'Di iOS, file backup otomatis tersimpan di folder Files > Di iPhone Saya > Catat Laris > backups.',
+      );
+      return;
+    }
     try {
       final uri = await FilePicker.pickDirectory(
         dialogTitle: 'Pilih Folder Tujuan Backup Catat Laris',

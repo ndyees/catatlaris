@@ -544,7 +544,9 @@ class BackupService {
         for (final suffix in const ['-wal', '-shm']) {
           final sidecar = File('${liveDbFile.path}$suffix');
           if (sidecar.existsSync()) {
-            await sidecar.delete();
+            await _retryFileOp(() async {
+              if (sidecar.existsSync()) await sidecar.delete();
+            });
           }
         }
 
@@ -552,7 +554,7 @@ class BackupService {
         if (!liveDbFile.parent.existsSync()) {
           await liveDbFile.parent.create(recursive: true);
         }
-        await stagedDbFile.copy(liveDbFile.path);
+        await _retryFileOp(() => stagedDbFile.copy(liveDbFile.path));
 
         // 8. Sinkronkan folder foto produk
         if (photosDir.existsSync()) {
@@ -739,6 +741,25 @@ class BackupService {
     } finally {
       rawDb?.close();
     }
+  }
+
+  /// Mengulang operasi file singkat untuk mengantisipasi jeda pelepasan
+  /// file handle SQLite di Windows setelah koneksi background isolate ditutup.
+  Future<T> _retryFileOp<T>(
+    Future<T> Function() action, {
+    int maxAttempts = 6,
+  }) async {
+    Object? lastError;
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        return await action();
+      } on FileSystemException catch (e) {
+        lastError = e;
+        if (attempt == maxAttempts - 1) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 80 * (attempt + 1)));
+      }
+    }
+    throw lastError!;
   }
 
   Future<void> _copyDirectory(Directory source, Directory destination) async {

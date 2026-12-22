@@ -373,45 +373,51 @@ class _StoreProfileSection extends ConsumerWidget {
         ),
       ),
       actions: [
-        SecondaryButton(
-          label: 'Batal',
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+        Builder(
+          builder: (modalContext) => SecondaryButton(
+            label: 'Batal',
+            onPressed: () => Navigator.of(modalContext).pop(),
+          ),
         ),
-        PrimaryButton(
-          label: 'Simpan Profil',
-          icon: LucideIcons.check,
-          onPressed: () async {
-            if (!formKey.currentState!.validate()) return;
-            await ref.read(appDatabaseProvider).updateStoreProfile(
-                  StoreProfilesCompanion(
-                    name: Value(nameCtrl.text.trim()),
-                    businessType: Value(
-                      typeCtrl.text.trim().isEmpty
-                          ? null
-                          : typeCtrl.text.trim(),
+        Builder(
+          builder: (modalContext) => PrimaryButton(
+            label: 'Simpan Profil',
+            icon: LucideIcons.check,
+            onPressed: () async {
+              if (!formKey.currentState!.validate()) return;
+              await ref.read(appDatabaseProvider).updateStoreProfile(
+                    StoreProfilesCompanion(
+                      name: Value(nameCtrl.text.trim()),
+                      businessType: Value(
+                        typeCtrl.text.trim().isEmpty
+                            ? null
+                            : typeCtrl.text.trim(),
+                      ),
+                      phone: Value(
+                        phoneCtrl.text.trim().isEmpty
+                            ? null
+                            : phoneCtrl.text.trim(),
+                      ),
+                      address: Value(
+                        addressCtrl.text.trim().isEmpty
+                            ? null
+                            : addressCtrl.text.trim(),
+                      ),
+                      receiptFooter: Value(
+                        footerCtrl.text.trim().isEmpty
+                            ? null
+                            : footerCtrl.text.trim(),
+                      ),
                     ),
-                    phone: Value(
-                      phoneCtrl.text.trim().isEmpty
-                          ? null
-                          : phoneCtrl.text.trim(),
-                    ),
-                    address: Value(
-                      addressCtrl.text.trim().isEmpty
-                          ? null
-                          : addressCtrl.text.trim(),
-                    ),
-                    receiptFooter: Value(
-                      footerCtrl.text.trim().isEmpty
-                          ? null
-                          : footerCtrl.text.trim(),
-                    ),
-                  ),
-                );
-            if (context.mounted) {
-              Navigator.of(context, rootNavigator: true).pop();
-              AppSnackbar.showSuccess(context, 'Profil toko diperbarui.');
-            }
-          },
+                  );
+              if (modalContext.mounted) {
+                Navigator.of(modalContext).pop();
+              }
+              if (context.mounted) {
+                AppSnackbar.showSuccess(context, 'Profil toko diperbarui.');
+              }
+            },
+          ),
         ),
       ],
     );
@@ -527,31 +533,37 @@ class _PaymentMethodsSection extends ConsumerWidget {
         ),
       ),
       actions: [
-        SecondaryButton(
-          label: 'Batal',
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+        Builder(
+          builder: (modalContext) => SecondaryButton(
+            label: 'Batal',
+            onPressed: () => Navigator.of(modalContext).pop(),
+          ),
         ),
-        PrimaryButton(
-          label: 'Tambah',
-          onPressed: () async {
-            if (!formKey.currentState!.validate()) return;
-            await ref.read(salesDaoProvider).insertPaymentMethod(
-                  PaymentMethodsCompanion.insert(
-                    id: IdGenerator.newId(),
-                    name: nameCtrl.text.trim(),
-                    type: selectedType,
-                    sortOrder: const Value(10),
-                    createdAt: DateTime.now().millisecondsSinceEpoch,
-                  ),
+        Builder(
+          builder: (modalContext) => PrimaryButton(
+            label: 'Tambah',
+            onPressed: () async {
+              if (!formKey.currentState!.validate()) return;
+              await ref.read(salesDaoProvider).insertPaymentMethod(
+                    PaymentMethodsCompanion.insert(
+                      id: IdGenerator.newId(),
+                      name: nameCtrl.text.trim(),
+                      type: selectedType,
+                      sortOrder: const Value(10),
+                      createdAt: DateTime.now().millisecondsSinceEpoch,
+                    ),
+                  );
+              if (modalContext.mounted) {
+                Navigator.of(modalContext).pop();
+              }
+              if (context.mounted) {
+                AppSnackbar.showSuccess(
+                  context,
+                  'Metode pembayaran ditambahkan.',
                 );
-            if (context.mounted) {
-              Navigator.of(context, rootNavigator: true).pop();
-              AppSnackbar.showSuccess(
-                context,
-                'Metode pembayaran ditambahkan.',
-              );
-            }
-          },
+              }
+            },
+          ),
         ),
       ],
     );

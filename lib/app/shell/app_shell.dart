@@ -120,7 +120,7 @@ class _AppShellState extends State<AppShell> {
   void _openSecondaryRoute(BuildContext context, String route) {
     final scaffoldState = Scaffold.maybeOf(context);
     if (scaffoldState?.isDrawerOpen ?? false) {
-      Navigator.of(context).pop();
+      scaffoldState!.closeDrawer();
     }
     context.go(route);
   }
@@ -158,7 +158,8 @@ class _AppShellState extends State<AppShell> {
           return Scaffold(
             drawer: _SecondaryModulesDrawer(
               currentLocation: currentLocation,
-              onSelectRoute: (route) => _openSecondaryRoute(context, route),
+              onSelectRoute: (drawerContext, route) =>
+                  _openSecondaryRoute(drawerContext, route),
             ),
             body: Row(
               children: [
@@ -205,7 +206,8 @@ class _AppShellState extends State<AppShell> {
         return Scaffold(
           drawer: _SecondaryModulesDrawer(
             currentLocation: currentLocation,
-            onSelectRoute: (route) => _openSecondaryRoute(context, route),
+            onSelectRoute: (drawerContext, route) =>
+                _openSecondaryRoute(drawerContext, route),
           ),
           body: widget.navigationShell,
           bottomNavigationBar: DecoratedBox(
@@ -467,7 +469,7 @@ class _SecondaryModulesDrawer extends StatelessWidget {
   });
 
   final String currentLocation;
-  final ValueChanged<String> onSelectRoute;
+  final void Function(BuildContext drawerContext, String route) onSelectRoute;
 
   @override
   Widget build(BuildContext context) {
@@ -513,7 +515,7 @@ class _SecondaryModulesDrawer extends StatelessWidget {
                       item: item,
                       collapsed: false,
                       selected: currentLocation.startsWith(item.route),
-                      onTap: () => onSelectRoute(item.route),
+                      onTap: () => onSelectRoute(context, item.route),
                     ),
                 ],
               ),

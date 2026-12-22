@@ -65,10 +65,12 @@ Future<void> showRecoveryKeyNoticeDialog(
       ],
     ),
     actions: [
-      PrimaryButton(
-        label: 'Saya Sudah Mencatatnya',
-        icon: LucideIcons.check,
-        onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+      Builder(
+        builder: (modalContext) => PrimaryButton(
+          label: 'Saya Sudah Mencatatnya',
+          icon: LucideIcons.check,
+          onPressed: () => Navigator.of(modalContext).pop(),
+        ),
       ),
     ],
   );

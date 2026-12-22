@@ -456,10 +456,12 @@ Future<void> showSaleCompletedReceiptDialog(
       ],
     ),
     actions: [
-      PrimaryButton(
-        label: 'Transaksi Baru',
-        icon: LucideIcons.plus,
-        onPressed: () => Navigator.of(context, rootNavigator: true).pop(),
+      Builder(
+        builder: (modalContext) => PrimaryButton(
+          label: 'Transaksi Baru',
+          icon: LucideIcons.plus,
+          onPressed: () => Navigator.of(modalContext).pop(),
+        ),
       ),
     ],
   );

@@ -29,6 +29,7 @@ abstract final class AppModal {
 
     return showDialog<T>(
       context: context,
+      useRootNavigator: true,
       barrierDismissible: barrierDismissible,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
@@ -118,6 +119,7 @@ abstract final class AppConfirmationDialog {
   }) async {
     final result = await showDialog<bool>(
       context: context,
+      useRootNavigator: true,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
         return AlertDialog(
@@ -170,6 +172,7 @@ abstract final class AppBottomSheet {
   }) {
     return showModalBottomSheet<T>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       isDismissible: isDismissible,
       useSafeArea: true,

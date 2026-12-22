@@ -52,6 +52,14 @@ class _BackupPageState extends ConsumerState<BackupPage> {
         dialogTitle: 'Pilih Folder Tujuan Backup Catat Laris',
       );
       if (uri != null && mounted) {
+        if (uri.scheme == 'content') {
+          AppSnackbar.showWarning(
+            context,
+            'Android membatasi akses tulis langsung ke folder eksternal. '
+            'Gunakan folder backup internal aplikasi (Default) agar backup berjalan stabil.',
+          );
+          return;
+        }
         final resolved =
             uri.scheme == 'file' ? uri.toFilePath() : uri.toString();
         setState(() => _customDirectoryPath = resolved);
@@ -202,13 +210,28 @@ class _BackupPageState extends ConsumerState<BackupPage> {
     // Langkah 2: Pilih file backup
     File? targetFile = presetFile;
     if (targetFile == null) {
-      final picked = await FilePicker.pickFiles(
-        dialogTitle:
-            'Pilih File Backup Catat Laris (.clbackup / .clbackup.enc)',
-        type: FileType.any,
-      );
-      if (picked.isEmpty || picked.first.path == null || !mounted) return;
-      targetFile = File(picked.first.path!);
+      try {
+        final picked = await FilePicker.pickFiles(
+          dialogTitle:
+              'Pilih File Backup Catat Laris (.clbackup / .clbackup.enc)',
+          type: FileType.any,
+        );
+        if (picked.isEmpty || !mounted) return;
+        final pickedPath = picked.first.path;
+        if (pickedPath == null || pickedPath.isEmpty) {
+          AppSnackbar.showError(
+            context,
+            'File backup tidak dapat diakses. Coba simpan file di penyimpanan internal lalu pilih kembali.',
+          );
+          return;
+        }
+        targetFile = File(pickedPath);
+      } catch (e) {
+        if (mounted) {
+          AppSnackbar.showError(context, 'Gagal membuka pemilih file: $e');
+        }
+        return;
+      }
     }
 
     // Langkah 3: Verifikasi file backup (cek enkripsi + checksum + versi skema)
@@ -292,32 +315,34 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       subtitle:
           'Proses restore akan menggantikan seluruh database dan foto produk aktif.',
       maxWidth: 480,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const AppInfoBanner(
-            title: 'Lindungi Data Aktif Sebelum Restore',
-            message:
-                'Sangat disarankan membuat backup pengaman terhadap data saat ini '
-                'agar Anda tetap bisa kembali jika file restore yang dipilih keliru.',
-            tone: StatusTone.warning,
-          ),
-          const SizedBox(height: 16),
-          PrimaryButton(
-            label: 'Buat Backup Pengaman Dulu (Disarankan)',
-            icon: LucideIcons.shieldCheck,
-            onPressed: () => Navigator.of(context, rootNavigator: true)
-                .pop(_PreRestoreChoice.backupFirst),
-          ),
-          const SizedBox(height: 10),
-          SecondaryButton(
-            label: 'Lewati & Lanjut Pilih File Backup',
-            icon: LucideIcons.folderOpen,
-            onPressed: () => Navigator.of(context, rootNavigator: true)
-                .pop(_PreRestoreChoice.continueDirectly),
-          ),
-        ],
+      body: Builder(
+        builder: (modalContext) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppInfoBanner(
+              title: 'Lindungi Data Aktif Sebelum Restore',
+              message:
+                  'Sangat disarankan membuat backup pengaman terhadap data saat ini '
+                  'agar Anda tetap bisa kembali jika file restore yang dipilih keliru.',
+              tone: StatusTone.warning,
+            ),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: 'Buat Backup Pengaman Dulu (Disarankan)',
+              icon: LucideIcons.shieldCheck,
+              onPressed: () =>
+                  Navigator.of(modalContext).pop(_PreRestoreChoice.backupFirst),
+            ),
+            const SizedBox(height: 10),
+            SecondaryButton(
+              label: 'Lewati & Lanjut Pilih File Backup',
+              icon: LucideIcons.folderOpen,
+              onPressed: () => Navigator.of(modalContext)
+                  .pop(_PreRestoreChoice.continueDirectly),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -344,59 +369,62 @@ class _BackupPageState extends ConsumerState<BackupPage> {
       title: 'Konfirmasi Restore Data',
       subtitle: 'File backup lolos verifikasi checksum SHA-256.',
       maxWidth: 500,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const AppInfoBanner(
-            title: 'Verifikasi Integritas Berhasil',
-            message:
-                'Seluruh file di dalam arsip cocok dengan checksum SHA-256 dan '
-                'kompatibel dengan versi skema aplikasi.',
-            tone: StatusTone.success,
-          ),
-          const SizedBox(height: 14),
-          _ManifestSummaryRow(label: 'Nama File', value: verification.fileName),
-          _ManifestSummaryRow(
-            label: 'Ukuran File',
-            value: _formatBytes(verification.fileSizeBytes),
-          ),
-          _ManifestSummaryRow(label: 'Tanggal Backup', value: createdText),
-          _ManifestSummaryRow(
-            label: 'Versi Skema DB',
-            value: 'v${m.schemaVersion} (Kompatibel)',
-          ),
-          _ManifestSummaryRow(
-            label: 'Jumlah Foto Produk',
-            value: '${m.photoCount} foto',
-          ),
-          _ManifestSummaryRow(
-            label: 'File Terverifikasi',
-            value: '${verification.verifiedEntryCount} entri SHA-256',
-          ),
-          _ManifestSummaryRow(
-            label: 'Enkripsi',
-            value: verification.isEncrypted ? 'AES-256-GCM' : 'ZIP Standar',
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              SecondaryButton(
-                label: 'Batal',
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).pop(false),
-              ),
-              const SizedBox(width: 10),
-              PrimaryButton(
-                label: 'Ya, Pulihkan Data',
-                icon: LucideIcons.rotateCcw,
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).pop(true),
-              ),
-            ],
-          ),
-        ],
+      body: Builder(
+        builder: (modalContext) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppInfoBanner(
+              title: 'Verifikasi Integritas Berhasil',
+              message:
+                  'Seluruh file di dalam arsip cocok dengan checksum SHA-256 dan '
+                  'kompatibel dengan versi skema aplikasi.',
+              tone: StatusTone.success,
+            ),
+            const SizedBox(height: 14),
+            _ManifestSummaryRow(
+              label: 'Nama File',
+              value: verification.fileName,
+            ),
+            _ManifestSummaryRow(
+              label: 'Ukuran File',
+              value: _formatBytes(verification.fileSizeBytes),
+            ),
+            _ManifestSummaryRow(label: 'Tanggal Backup', value: createdText),
+            _ManifestSummaryRow(
+              label: 'Versi Skema DB',
+              value: 'v${m.schemaVersion} (Kompatibel)',
+            ),
+            _ManifestSummaryRow(
+              label: 'Jumlah Foto Produk',
+              value: '${m.photoCount} foto',
+            ),
+            _ManifestSummaryRow(
+              label: 'File Terverifikasi',
+              value: '${verification.verifiedEntryCount} entri SHA-256',
+            ),
+            _ManifestSummaryRow(
+              label: 'Enkripsi',
+              value: verification.isEncrypted ? 'AES-256-GCM' : 'ZIP Standar',
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                SecondaryButton(
+                  label: 'Batal',
+                  onPressed: () => Navigator.of(modalContext).pop(false),
+                ),
+                const SizedBox(width: 10),
+                PrimaryButton(
+                  label: 'Ya, Pulihkan Data',
+                  icon: LucideIcons.rotateCcw,
+                  onPressed: () => Navigator.of(modalContext).pop(true),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     return result ?? false;

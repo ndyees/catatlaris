@@ -83,6 +83,17 @@ void main() {
           );
           expect(tester.takeException(), isNull);
         }
+
+        // Uji klik tombol Restore Backup pada Desktop (Dialog + GoRouter)
+        await tester.tap(find.text('Backup & Restore').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Restore Backup'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sarankan Backup Data Saat Ini'), findsOneWidget);
+        await tester.tap(find.text('Lewati & Lanjut Pilih File Backup'));
+        await tester.pumpAndSettle();
+        expect(find.text('Backup Manual Lokal'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
 
@@ -137,6 +148,19 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.text('Backup Manual Lokal'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Regresi bug layar hitam saat klik Restore di Android/mobile (AppBottomSheet + GoRouter)
+        await tester.tap(find.text('Restore Backup'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sarankan Backup Data Saat Ini'), findsOneWidget);
+
+        // Tutup modal saran pra-restore dengan tombol opsi di dalam body bottom sheet
+        await tester.tap(find.text('Lewati & Lanjut Pilih File Backup'));
+        await tester.pumpAndSettle();
+
+        // Pastikan GoRouter tidak ter-pop ke layar hitam dan halaman Backup tetap tampil
         expect(find.text('Backup Manual Lokal'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },

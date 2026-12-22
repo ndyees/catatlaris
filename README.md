@@ -10,7 +10,7 @@
 </p>
 
 - **Versi:** `1.0.0`
-- **Platform:** Windows (x64), Android (ARM64 / ARM32), dan iOS
+- **Platform:** Windows (x64), Android, dan iOS
 - **Teknologi:** Flutter • Dart • Riverpod • GoRouter • SQLite (Drift) • Supabase (Khusus Masukan)
 - **Buku Petunjuk Pengguna:** [Buku Petunjuk Penggunaan Catat Laris](docs/BUKU_PETUNJUK.md)
 

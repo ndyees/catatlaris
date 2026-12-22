@@ -2,6 +2,16 @@ name: Build iOS (Catat Laris)
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS Runner (ganti jika antrean penuh)'
+        required: true
+        default: 'macos-15'
+        type: choice
+        options:
+          - macos-15
+          - macos-14
+          - macos-15-intel
   push:
     tags:
       - 'v*'
@@ -9,7 +19,7 @@ on:
 jobs:
   build-ios:
     name: Build iOS Release (.ipa)
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-15' }}
 
     steps:
       - name: Checkout repository
@@ -18,6 +28,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
 

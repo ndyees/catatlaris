@@ -139,40 +139,30 @@ class _StockProductsTab extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
+            ResponsiveCardGrid(
+              desktopColumns: 3,
               children: [
-                SizedBox(
-                  width: 210,
-                  child: StatisticCard(
-                    label: 'Produk Dilacak',
-                    value: '${tracked.length}',
-                    icon: LucideIcons.packageCheck,
-                    tone: StatusTone.info,
-                  ),
+                StatisticCard(
+                  label: 'Produk Dilacak',
+                  value: '${tracked.length}',
+                  icon: LucideIcons.packageCheck,
+                  tone: StatusTone.info,
                 ),
-                SizedBox(
-                  width: 210,
-                  child: StatisticCard(
-                    label: 'Stok Menipis',
-                    value: '${lowStock.length}',
-                    icon: LucideIcons.triangleAlert,
-                    tone: lowStock.isEmpty
-                        ? StatusTone.neutral
-                        : StatusTone.warning,
-                  ),
+                StatisticCard(
+                  label: 'Stok Menipis',
+                  value: '${lowStock.length}',
+                  icon: LucideIcons.triangleAlert,
+                  tone: lowStock.isEmpty
+                      ? StatusTone.neutral
+                      : StatusTone.warning,
                 ),
-                SizedBox(
-                  width: 210,
-                  child: StatisticCard(
-                    label: 'Stok Habis',
-                    value: '${outOfStock.length}',
-                    icon: LucideIcons.packageX,
-                    tone: outOfStock.isEmpty
-                        ? StatusTone.neutral
-                        : StatusTone.danger,
-                  ),
+                StatisticCard(
+                  label: 'Stok Habis',
+                  value: '${outOfStock.length}',
+                  icon: LucideIcons.packageX,
+                  tone: outOfStock.isEmpty
+                      ? StatusTone.neutral
+                      : StatusTone.danger,
                 ),
               ],
             ),

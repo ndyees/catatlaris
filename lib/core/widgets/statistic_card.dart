@@ -103,19 +103,22 @@ class StatisticCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                value,
-                style: isMoney
-                    ? AppTypography.moneyStyle(
-                        context,
-                        fontSize: 20,
-                        color: theme.colorScheme.onSurface,
-                      )
-                    : theme.textTheme.headlineMedium?.copyWith(
-                        fontFeatures: AppTypography.tabularNumbers,
-                      ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  style: isMoney
+                      ? AppTypography.moneyStyle(
+                          context,
+                          fontSize: 20,
+                          color: theme.colorScheme.onSurface,
+                        )
+                      : theme.textTheme.headlineMedium?.copyWith(
+                          fontFeatures: AppTypography.tabularNumbers,
+                        ),
+                  maxLines: 1,
+                ),
               ),
               if (subtitle != null && subtitle!.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.xxs),
@@ -130,6 +133,70 @@ class StatisticCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Grid kartu responsif dan seimbang:
+/// - Mobile (`< 600px`): 2 kotak sejajar per baris (jika jumlah ganjil, kartu terakhir melebar penuh agar simetris).
+/// - Tablet/Desktop: membagi ruang merata hingga [desktopColumns] per baris tanpa sisa kosong di kanan.
+class ResponsiveCardGrid extends StatelessWidget {
+  const ResponsiveCardGrid({
+    super.key,
+    required this.children,
+    this.mobileColumns = 2,
+    this.desktopColumns = 4,
+    this.spacing = AppSpacing.sm,
+  });
+
+  final List<Widget> children;
+  final int mobileColumns;
+  final int desktopColumns;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final cols = width < 600
+            ? mobileColumns
+            : width < 960
+                ? (desktopColumns > 3 ? 3 : desktopColumns)
+                : desktopColumns;
+        final effectiveCols = cols.clamp(1, children.length);
+
+        final rows = <List<Widget>>[];
+        for (var i = 0; i < children.length; i += effectiveCols) {
+          final end = (i + effectiveCols > children.length)
+              ? children.length
+              : i + effectiveCols;
+          rows.add(children.sublist(i, end));
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var r = 0; r < rows.length; r++) ...[
+              if (r > 0) SizedBox(height: spacing),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var c = 0; c < rows[r].length; c++) ...[
+                      if (c > 0) SizedBox(width: spacing),
+                      Expanded(child: rows[r][c]),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

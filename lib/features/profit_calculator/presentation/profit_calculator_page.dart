@@ -268,53 +268,40 @@ class _ProductProfitTabState extends ConsumerState<_ProductProfitTab> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
+              ResponsiveCardGrid(
+                desktopColumns: 4,
                 children: [
-                  SizedBox(
-                    width: 210,
-                    child: StatisticCard.currency(
-                      label: 'Laba per Produk',
-                      amount: profitRes.profitPerUnit,
-                      icon: LucideIcons.coins,
-                      tone: profitRes.profitPerUnit >= 0
-                          ? StatusTone.success
-                          : StatusTone.danger,
-                    ),
+                  StatisticCard.currency(
+                    label: 'Laba per Produk',
+                    amount: profitRes.profitPerUnit,
+                    icon: LucideIcons.coins,
+                    tone: profitRes.profitPerUnit >= 0
+                        ? StatusTone.success
+                        : StatusTone.danger,
                   ),
-                  SizedBox(
-                    width: 210,
-                    child: StatisticCard(
-                      label: 'Margin Keuntungan',
-                      value: profitRes.marginPercent != null
-                          ? '${profitRes.marginPercent!.toStringAsFixed(1)}%'
-                          : 'Tidak tersedia',
-                      icon: LucideIcons.percent,
-                      tone: StatusTone.info,
-                    ),
+                  StatisticCard(
+                    label: 'Margin Keuntungan',
+                    value: profitRes.marginPercent != null
+                        ? '${profitRes.marginPercent!.toStringAsFixed(1)}%'
+                        : 'Tidak tersedia',
+                    icon: LucideIcons.percent,
+                    tone: StatusTone.info,
                   ),
-                  SizedBox(
-                    width: 210,
-                    child: StatisticCard.currency(
-                      label: 'Estimasi Laba Harian',
-                      amount: dailyRes.dailyNetProfit,
-                      icon: LucideIcons.calendarDays,
-                      tone: dailyRes.dailyNetProfit >= 0
-                          ? StatusTone.success
-                          : StatusTone.danger,
-                    ),
+                  StatisticCard.currency(
+                    label: 'Estimasi Laba Harian',
+                    amount: dailyRes.dailyNetProfit,
+                    icon: LucideIcons.calendarDays,
+                    tone: dailyRes.dailyNetProfit >= 0
+                        ? StatusTone.success
+                        : StatusTone.danger,
                   ),
-                  SizedBox(
-                    width: 210,
-                    child: StatisticCard.currency(
-                      label: 'Estimasi Laba 30 Hari',
-                      amount: dailyRes.monthlyNetProfit,
-                      icon: LucideIcons.trendingUp,
-                      tone: dailyRes.monthlyNetProfit >= 0
-                          ? StatusTone.success
-                          : StatusTone.danger,
-                    ),
+                  StatisticCard.currency(
+                    label: 'Estimasi Laba 30 Hari',
+                    amount: dailyRes.monthlyNetProfit,
+                    icon: LucideIcons.trendingUp,
+                    tone: dailyRes.monthlyNetProfit >= 0
+                        ? StatusTone.success
+                        : StatusTone.danger,
                   ),
                 ],
               ),
@@ -555,27 +542,20 @@ class _TargetAndBepTabState extends ConsumerState<_TargetAndBepTab> {
                               'Harga jual per unit harus lebih besar dari biaya variabel per unit agar usaha dapat mencapai BEP.',
                         )
                       else
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.sm,
+                        ResponsiveCardGrid(
+                          desktopColumns: 2,
                           children: [
-                            SizedBox(
-                              width: 240,
-                              child: StatisticCard(
-                                label: 'BEP (Unit Terjual)',
-                                value: '${bepRes.bepUnitsRoundedUp} unit',
-                                icon: LucideIcons.package,
-                                tone: StatusTone.info,
-                              ),
+                            StatisticCard(
+                              label: 'BEP (Unit Terjual)',
+                              value: '${bepRes.bepUnitsRoundedUp} unit',
+                              icon: LucideIcons.package,
+                              tone: StatusTone.info,
                             ),
-                            SizedBox(
-                              width: 240,
-                              child: StatisticCard.currency(
-                                label: 'BEP (Omzet Minimal)',
-                                amount: bepRes.bepRevenue!,
-                                icon: LucideIcons.target,
-                                tone: StatusTone.success,
-                              ),
+                            StatisticCard.currency(
+                              label: 'BEP (Omzet Minimal)',
+                              amount: bepRes.bepRevenue!,
+                              icon: LucideIcons.target,
+                              tone: StatusTone.success,
                             ),
                           ],
                         ),
@@ -691,51 +671,41 @@ class _ScenarioSimulationTabState extends State<_ScenarioSimulationTab> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
+              ResponsiveCardGrid(
+                desktopColumns: 3,
                 children: [
-                  SizedBox(
-                    width: 260,
-                    child: StatisticCard(
-                      label: 'Selisih Laba / Unit',
-                      value: CurrencyFormatter.format(
-                        sim.profitDeltaPerUnit,
-                        showPlusSign: true,
-                      ),
-                      icon: LucideIcons.arrowUpDown,
-                      tone: sim.profitDeltaPerUnit >= 0
-                          ? StatusTone.success
-                          : StatusTone.danger,
+                  StatisticCard(
+                    label: 'Selisih Laba / Unit',
+                    value: CurrencyFormatter.format(
+                      sim.profitDeltaPerUnit,
+                      showPlusSign: true,
                     ),
+                    icon: LucideIcons.arrowUpDown,
+                    tone: sim.profitDeltaPerUnit >= 0
+                        ? StatusTone.success
+                        : StatusTone.danger,
                   ),
-                  SizedBox(
-                    width: 260,
-                    child: StatisticCard(
-                      label: 'Dampak Laba Harian',
-                      value: CurrencyFormatter.format(
-                        sim.dailyProfitDelta,
-                        showPlusSign: true,
-                      ),
-                      icon: LucideIcons.calendarDays,
-                      tone: sim.dailyProfitDelta >= 0
-                          ? StatusTone.success
-                          : StatusTone.danger,
+                  StatisticCard(
+                    label: 'Dampak Laba Harian',
+                    value: CurrencyFormatter.format(
+                      sim.dailyProfitDelta,
+                      showPlusSign: true,
                     ),
+                    icon: LucideIcons.calendarDays,
+                    tone: sim.dailyProfitDelta >= 0
+                        ? StatusTone.success
+                        : StatusTone.danger,
                   ),
-                  SizedBox(
-                    width: 260,
-                    child: StatisticCard(
-                      label: 'Dampak Laba 30 Hari',
-                      value: CurrencyFormatter.format(
-                        sim.monthlyProfitDelta,
-                        showPlusSign: true,
-                      ),
-                      icon: LucideIcons.trendingUp,
-                      tone: sim.monthlyProfitDelta >= 0
-                          ? StatusTone.success
-                          : StatusTone.danger,
+                  StatisticCard(
+                    label: 'Dampak Laba 30 Hari',
+                    value: CurrencyFormatter.format(
+                      sim.monthlyProfitDelta,
+                      showPlusSign: true,
                     ),
+                    icon: LucideIcons.trendingUp,
+                    tone: sim.monthlyProfitDelta >= 0
+                        ? StatusTone.success
+                        : StatusTone.danger,
                   ),
                 ],
               ),

@@ -404,7 +404,7 @@ class BackupService {
 
     final filesByName = <String, ArchiveFile>{
       for (final f in archive.files)
-        if (f.isFile) f.name: f,
+        if (f.isFile) f.name.replaceAll('\\', '/'): f,
     };
 
     final manifestFile = filesByName[_manifestEntryPath];
@@ -430,8 +430,10 @@ class BackupService {
       );
     }
 
+    final normalizedDbEntry = manifest.databaseEntry.replaceAll('\\', '/');
+
     // Pastikan database entry ada dan seluruh checksum file di manifest cocok
-    if (!filesByName.containsKey(manifest.databaseEntry)) {
+    if (!filesByName.containsKey(normalizedDbEntry)) {
       throw const ValidationException(
         'File database SQLite tidak ditemukan di dalam arsip backup.',
       );
@@ -439,7 +441,8 @@ class BackupService {
 
     var verifiedCount = 0;
     for (final entry in manifest.fileChecksums.entries) {
-      final archiveFile = filesByName[entry.key];
+      final normalizedKey = entry.key.replaceAll('\\', '/');
+      final archiveFile = filesByName[normalizedKey];
       if (archiveFile == null) {
         throw ValidationException(
           'File "${entry.key}" yang tercatat di manifest hilang dari arsip backup.',
@@ -500,16 +503,19 @@ class BackupService {
       await stagedPhotosDir.create(recursive: true);
 
       try {
-        // 2. Ekstrak database & foto ke direktori staging sementara
+        // 2. Ekstrak database & foto ke direktori staging sementara (normalisasi separator lintas OS)
         currentStep = 'ekstraksi file arsip';
+        final targetDbEntry =
+            verification.manifest.databaseEntry.replaceAll('\\', '/');
         for (final item in archive.files) {
           if (!item.isFile) continue;
+          final normalizedName = item.name.replaceAll('\\', '/');
           final content = item.content as List<int>;
-          if (item.name == verification.manifest.databaseEntry) {
+          if (normalizedName == targetDbEntry) {
             await stagedDbFile.writeAsBytes(content, flush: true);
-          } else if (item.name
+          } else if (normalizedName
               .startsWith('${AppConstants.photosDirectoryName}/')) {
-            final safeBase = p.basename(item.name);
+            final safeBase = p.posix.basename(normalizedName);
             if (safeBase.isEmpty || safeBase == '.' || safeBase == '..') {
               continue;
             }
@@ -583,10 +589,15 @@ class BackupService {
             }
           }
 
-          // 7. Salin database baru ke lokasi live
+          // 7. Hapus file database lama lalu salin database baru ke lokasi live
           currentStep = 'menyalin database hasil restore';
           if (!liveDbFile.parent.existsSync()) {
             await liveDbFile.parent.create(recursive: true);
+          }
+          if (liveDbFile.existsSync()) {
+            await _retryFileOp(() async {
+              if (liveDbFile.existsSync()) await liveDbFile.delete();
+            });
           }
           await _retryFileOp(() => stagedDbFile.copy(liveDbFile.path));
 

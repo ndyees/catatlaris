@@ -155,16 +155,6 @@ class ExpensesPage extends ConsumerWidget {
 
     return ModuleScaffold(
       title: 'Pengeluaran',
-      actions: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: PrimaryButton(
-            label: 'Tambah Pengeluaran',
-            icon: LucideIcons.plus,
-            onPressed: () => _openForm(context, ref, categories: categories),
-          ),
-        ),
-      ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -173,10 +163,15 @@ class ExpensesPage extends ConsumerWidget {
             runSpacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              PrimaryButton(
+                label: 'Tambah Pengeluaran',
+                icon: LucideIcons.plus,
+                onPressed: () => _openForm(context, ref, categories: categories),
+              ),
               SizedBox(
-                width: 280,
+                width: 260,
                 child: StatisticCard.currency(
-                  label: 'Total Pengeluaran (${filter.preset.label})',
+                  label: 'Total (${filter.preset.label})',
                   amount: totalExpense,
                   icon: LucideIcons.banknoteArrowDown,
                   tone: StatusTone.danger,

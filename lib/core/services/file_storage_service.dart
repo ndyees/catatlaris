@@ -60,9 +60,17 @@ class FileStorageService {
   /// Mengubah path relatif yang tersimpan di SQLite menjadi path absolut pada perangkat.
   Future<String?> resolveRelativePath(String? relativePath) async {
     if (relativePath == null || relativePath.trim().isEmpty) return null;
-    if (p.isAbsolute(relativePath)) return relativePath;
+    final normalized = relativePath.trim().replaceAll('\\', '/');
+    if (p.isAbsolute(relativePath) && File(relativePath).existsSync()) {
+      return relativePath;
+    }
     final root = await getRootDirectory();
-    final segments = relativePath.split('/').where((s) => s.isNotEmpty).toList();
+    // Jika path absolut dari platform lain berisi segmen "photos/<nama>", petakan ke folder photos lokal.
+    final photosIdx = normalized.lastIndexOf('/${AppConstants.photosDirectoryName}/');
+    final effectiveRel = photosIdx >= 0
+        ? normalized.substring(photosIdx + 1)
+        : normalized;
+    final segments = effectiveRel.split('/').where((s) => s.isNotEmpty).toList();
     return p.joinAll([root.path, ...segments]);
   }
 

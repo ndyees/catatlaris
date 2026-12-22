@@ -100,16 +100,6 @@ class TransactionsPage extends ConsumerWidget {
 
     return ModuleScaffold(
       title: 'Riwayat Transaksi',
-      actions: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: PrimaryButton(
-            label: 'Transaksi Baru',
-            icon: LucideIcons.plus,
-            onPressed: () => context.go(AppRoutes.pos),
-          ),
-        ),
-      ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -118,10 +108,15 @@ class TransactionsPage extends ConsumerWidget {
             runSpacing: AppSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              PrimaryButton(
+                label: 'Transaksi Baru',
+                icon: LucideIcons.plus,
+                onPressed: () => context.go(AppRoutes.pos),
+              ),
               SizedBox(
-                width: 300,
+                width: 280,
                 child: AppSearchField(
-                  hintText: 'Cari no. struk atau nama pelanggan...',
+                  hintText: 'Cari no. struk atau pelanggan...',
                   onChanged: filterNotifier.setSearch,
                 ),
               ),

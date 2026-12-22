@@ -74,10 +74,11 @@ class ProductCard extends StatelessWidget {
         child: Opacity(
           opacity: isActive && !_isOutOfStock ? 1 : 0.6,
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AspectRatio(
-                aspectRatio: 16 / 10,
+                aspectRatio: 16 / 9,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -139,14 +140,17 @@ class ProductCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     if (categoryName != null && categoryName!.isNotEmpty) ...[
                       Text(
                         categoryName!,
-                        style: theme.textTheme.labelSmall,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: semantic.textSecondary,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -154,58 +158,70 @@ class ProductCard extends StatelessWidget {
                     ],
                     Text(
                       name,
-                      style: theme.textTheme.titleSmall,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      CurrencyFormatter.format(sellingPrice),
-                      style: AppTypography.moneyStyle(
-                        context,
-                        fontSize: 15,
-                        color: theme.colorScheme.primary,
+                    const SizedBox(height: 6),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        CurrencyFormatter.format(sellingPrice),
+                        style: AppTypography.moneyStyle(
+                          context,
+                          fontSize: 15,
+                          color: theme.colorScheme.primary,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        if (!isActive)
-                          const StatusBadge(
-                            label: 'Nonaktif',
-                            tone: StatusTone.neutral,
-                            compact: true,
-                          ),
-                        if (_isOutOfStock)
-                          const StatusBadge(
-                            label: 'Stok habis',
-                            tone: StatusTone.danger,
-                            icon: LucideIcons.packageX,
-                            compact: true,
-                          )
-                        else if (_isLowStock)
-                          StatusBadge(
-                            label: 'Sisa $currentStock $unit',
-                            tone: StatusTone.warning,
-                            icon: LucideIcons.triangleAlert,
-                            compact: true,
-                          )
-                        else if (trackStock)
-                          StatusBadge(
-                            label: 'Stok $currentStock $unit',
-                            tone: StatusTone.neutral,
-                            compact: true,
-                          ),
-                        if (!hasCostPrice)
-                          const StatusBadge(
-                            label: 'Modal belum diisi',
-                            tone: StatusTone.info,
-                            compact: true,
-                          ),
-                      ],
-                    ),
+                    if (!isActive ||
+                        _isOutOfStock ||
+                        _isLowStock ||
+                        trackStock ||
+                        !hasCostPrice) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (!isActive)
+                            const StatusBadge(
+                              label: 'Nonaktif',
+                              tone: StatusTone.neutral,
+                              compact: true,
+                            ),
+                          if (_isOutOfStock)
+                            const StatusBadge(
+                              label: 'Habis',
+                              tone: StatusTone.danger,
+                              icon: LucideIcons.packageX,
+                              compact: true,
+                            )
+                          else if (_isLowStock)
+                            StatusBadge(
+                              label: 'Sisa $currentStock',
+                              tone: StatusTone.warning,
+                              icon: LucideIcons.triangleAlert,
+                              compact: true,
+                            )
+                          else if (trackStock)
+                            StatusBadge(
+                              label: 'Stok $currentStock',
+                              tone: StatusTone.neutral,
+                              compact: true,
+                            ),
+                          if (!hasCostPrice)
+                            const StatusBadge(
+                              label: 'Modal kosong',
+                              tone: StatusTone.info,
+                              compact: true,
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -163,7 +163,9 @@ void main() {
         expect(tester.takeException(), isNull);
 
         // Regresi bug layar hitam saat klik Restore di Android/mobile (AppBottomSheet + GoRouter)
-        await tester.tap(find.text('Restore Backup'));
+        final mobileRestoreBtn = find.text('Restore Backup');
+        await tester.ensureVisible(mobileRestoreBtn);
+        await tester.tap(mobileRestoreBtn);
         await tester.pumpAndSettle();
         expect(find.text('Sarankan Backup Data Saat Ini'), findsOneWidget);
 

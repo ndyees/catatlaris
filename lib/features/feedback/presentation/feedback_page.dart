@@ -165,9 +165,9 @@ class _FeedbackPageState extends ConsumerState<FeedbackPage> {
     return ModuleScaffold(
       title: 'Masukan',
       actions: [
-        SecondaryButton(
-          label: 'Cek Koneksi',
-          icon: LucideIcons.refreshCw,
+        IconButton(
+          tooltip: 'Cek Koneksi',
+          icon: const Icon(LucideIcons.refreshCw, size: 19),
           onPressed: () => ref.invalidate(feedbackConnectivityProvider),
         ),
       ],

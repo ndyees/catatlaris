@@ -26,7 +26,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
       if (mounted) setState(() {});
     });
@@ -42,54 +42,52 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
     final categories = ref.read(categoriesStreamProvider).value ?? [];
     final modifierGroups = ref.read(modifierGroupsStreamProvider).value ?? [];
 
-    switch (_tabController.index) {
-      case 0:
-        await showProductFormDialog(
-          context,
-          ref,
-          categories: categories,
-          modifierGroups: modifierGroups,
-        );
-      case 1:
-        await showCategoryFormDialog(context, ref);
-      case 2:
-        await showModifierGroupFormDialog(context, ref);
+    if (_tabController.index == 0) {
+      await showProductFormDialog(
+        context,
+        ref,
+        categories: categories,
+        modifierGroups: modifierGroups,
+      );
+    } else {
+      await showCategoryFormDialog(context, ref);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final addLabel = switch (_tabController.index) {
-      0 => 'Tambah Produk',
-      1 => 'Tambah Kategori',
-      _ => 'Tambah Modifier',
-    };
+    final addLabel =
+        _tabController.index == 0 ? 'Tambah Produk' : 'Tambah Kategori';
 
     return ModuleScaffold(
       title: 'Produk & Kategori',
-      actions: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: PrimaryButton(
-            label: addLabel,
-            icon: LucideIcons.plus,
-            onPressed: _handleAddAction,
-          ),
-        ),
-      ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: const [
-              Tab(text: 'Produk', icon: Icon(LucideIcons.package, size: 18)),
-              Tab(text: 'Kategori', icon: Icon(LucideIcons.tags, size: 18)),
-              Tab(
-                text: 'Modifier & Tambahan',
-                icon: Icon(LucideIcons.slidersHorizontal, size: 18),
+          Row(
+            children: [
+              Expanded(
+                child: TabBar(
+                  controller: _tabController,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: const [
+                    Tab(
+                      text: 'Produk',
+                      icon: Icon(LucideIcons.package, size: 18),
+                    ),
+                    Tab(
+                      text: 'Kategori',
+                      icon: Icon(LucideIcons.tags, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              PrimaryButton(
+                label: addLabel,
+                icon: LucideIcons.plus,
+                onPressed: _handleAddAction,
               ),
             ],
           ),
@@ -100,7 +98,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage>
               children: const [
                 _ProductsTab(),
                 _CategoriesTab(),
-                _ModifiersTab(),
               ],
             ),
           ),
@@ -500,9 +497,10 @@ class _CategoriesTab extends ConsumerWidget {
                   ),
                 ),
                 title: Text(cat.name),
-                subtitle: Text(
-                  cat.description ?? 'Urutan ${cat.sortOrder}',
-                ),
+                subtitle: (cat.description != null &&
+                        cat.description!.trim().isNotEmpty)
+                    ? Text(cat.description!)
+                    : null,
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -542,117 +540,6 @@ class _CategoriesTab extends ConsumerWidget {
                           );
                         }
                       },
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class _ModifiersTab extends ConsumerWidget {
-  const _ModifiersTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final groupsAsync = ref.watch(modifierGroupsStreamProvider);
-
-    return groupsAsync.when(
-      loading: () => const AppLoadingState(message: 'Memuat grup modifier...'),
-      error: (e, _) => AppErrorState(message: e.toString()),
-      data: (groups) {
-        if (groups.isEmpty) {
-          return AppEmptyState(
-            icon: LucideIcons.slidersHorizontal,
-            title: 'Belum ada grup modifier',
-            actionLabel: 'Tambah Grup Modifier',
-            onAction: () => showModifierGroupFormDialog(context, ref),
-          );
-        }
-
-        return ListView.separated(
-          itemCount: groups.length,
-          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-          itemBuilder: (ctx, index) {
-            final entry = groups[index];
-            final g = entry.group;
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                g.name,
-                                style: Theme.of(ctx).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${g.isRequired ? 'Wajib' : 'Opsional'} • Maks. ${g.maxSelection} pilihan',
-                                style: Theme.of(ctx).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                        AppIconActionButton(
-                          icon: LucideIcons.pencil,
-                          tooltip: 'Edit modifier',
-                          onPressed: () => showModifierGroupFormDialog(
-                            ctx,
-                            ref,
-                            existing: entry,
-                          ),
-                        ),
-                        AppIconActionButton(
-                          icon: LucideIcons.trash2,
-                          tooltip: 'Hapus modifier',
-                          color: Theme.of(ctx).colorScheme.error,
-                          onPressed: () async {
-                            final ok = await AppConfirmationDialog.show(
-                              ctx,
-                              title: 'Hapus Grup Modifier',
-                              message: 'Hapus grup modifier "${g.name}"?',
-                              confirmLabel: 'Hapus',
-                              isDestructive: true,
-                            );
-                            if (!ok || !ctx.mounted) return;
-                            await ref
-                                .read(productRepositoryProvider)
-                                .deleteModifierGroup(g.id);
-                            if (ctx.mounted) {
-                              AppSnackbar.showSuccess(
-                                ctx,
-                                'Grup modifier "${g.name}" dihapus.',
-                              );
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final item in entry.items)
-                          Chip(
-                            label: Text(
-                              item.priceDelta > 0
-                                  ? '${item.name} (+${CurrencyFormatter.format(item.priceDelta)})'
-                                  : item.name,
-                            ),
-                          ),
-                      ],
                     ),
                   ],
                 ),

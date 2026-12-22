@@ -108,14 +108,6 @@ class PosPage extends ConsumerWidget {
     return ModuleScaffold(
       title: 'Kasir',
       padding: EdgeInsets.zero,
-      actions: [
-        SecondaryButton(
-          label: 'Riwayat',
-          icon: LucideIcons.receiptText,
-          onPressed: () => context.go(AppRoutes.transactions),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-      ],
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 768;
@@ -178,7 +170,7 @@ class _PosCatalogPane extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppSearchField(
-            hintText: 'Cari menu atau SKU...',
+            hintText: 'Cari menu...',
             onChanged: (v) => ref.read(_posSearchProvider.notifier).set(v),
           ),
           if (categories.isNotEmpty) ...[
@@ -232,13 +224,14 @@ class _PosCatalogPane extends ConsumerWidget {
                         : box.maxWidth >= 560
                             ? 3
                             : 2;
+                    final aspectRatio = crossAxisCount == 2 ? 0.78 : 0.90;
 
                     return GridView.builder(
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: crossAxisCount,
                         crossAxisSpacing: AppSpacing.sm,
                         mainAxisSpacing: AppSpacing.sm,
-                        childAspectRatio: 1.02,
+                        childAspectRatio: aspectRatio,
                       ),
                       itemCount: products.length,
                       itemBuilder: (_, index) {

@@ -84,13 +84,15 @@ void main() {
       expect(find.text('Backup Otomatis Saat Aplikasi Aktif'), findsOneWidget);
 
       // Aktifkan toggle enkripsi AES-256 -> field kata sandi harus muncul
-      await tester.tap(find.text('Enkripsi File Backup (AES-256-GCM)'));
+      await tester.tap(find.text('Enkripsi AES-256'));
       await tester.pumpAndSettle();
       expect(find.text('Kata Sandi Enkripsi (min. 6 karakter)'), findsOneWidget);
       expect(find.text('Buat Backup Terenkripsi (AES-256)'), findsOneWidget);
 
       // Klik Restore Backup -> wajib muncul dialog saran backup data saat ini terlebih dahulu (PRD §8)
-      await tester.tap(find.text('Restore Backup'));
+      final restoreBtn = find.text('Restore Backup');
+      await tester.ensureVisible(restoreBtn);
+      await tester.tap(restoreBtn);
       await tester.pumpAndSettle();
       expect(find.text('Sarankan Backup Data Saat Ini'), findsOneWidget);
       expect(

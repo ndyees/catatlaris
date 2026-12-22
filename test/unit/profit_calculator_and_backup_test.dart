@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:catat_laris/core/constants/app_constants.dart';
 import 'package:catat_laris/core/database/app_database.dart';
+import 'package:catat_laris/core/database/database_provider.dart';
 import 'package:catat_laris/core/errors/app_exception.dart';
 import 'package:catat_laris/core/security/crypto_service.dart';
 import 'package:catat_laris/core/security/secure_storage_service.dart';
@@ -14,9 +15,12 @@ import 'package:catat_laris/features/backup/data/backup_service.dart';
 import 'package:catat_laris/features/backup/domain/backup_models.dart';
 import 'package:catat_laris/features/products/data/product_repository.dart';
 import 'package:catat_laris/features/products/domain/product_models.dart';
+import 'package:catat_laris/features/products/presentation/product_providers.dart';
 import 'package:catat_laris/features/profit_calculator/data/profit_calculator_repository.dart';
 import 'package:catat_laris/features/profit_calculator/domain/profit_calculator_models.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show LazyDatabase, Value;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -428,6 +432,114 @@ void main() {
           .where((f) => p.basename(f.path).startsWith('catat_laris_auto_'))
           .toList();
       expect(remaining.length, 2);
+    });
+
+    test('restores cross-device backup into live Riverpod providers immediately', () async {
+      // Perangkat A (mis. Windows): buat data toko, produk + foto, lalu backup
+      await db.updateStoreProfile(
+        const StoreProfilesCompanion(name: Value('Warung Kopi Windows')),
+      );
+      final srcPhoto = File(p.join(sandboxDir.path, 'win_photo.jpg'));
+      await srcPhoto.writeAsBytes([10, 20, 30, 40]);
+      final relPhoto = await storage.saveImageToLocalPhotos(srcPhoto);
+      final prodRepoA = ProductRepository(db);
+      await prodRepoA.saveProduct(
+        ProductDraft(
+          name: 'Kopi Tubruk Windows',
+          sellingPrice: 12000,
+          costPrice: 5000,
+          imagePath: relPhoto,
+        ),
+      );
+      final winBackup = await backupService.createBackup(backupType: 'manual');
+
+      // Perangkat B (mis. Android): direktori & DB terpisah dengan nama toko berbeda
+      final deviceBDir =
+          await Directory.systemTemp.createTemp('catat_laris_device_b_');
+      final dbFileB = File(p.join(deviceBDir.path, AppConstants.databaseFileName));
+      final storageB = FileStorageService(
+        rootDirectoryResolver: () async => deviceBDir,
+      );
+
+      final containerB = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWith((ref) {
+            final d = AppDatabase(
+              executor: LazyDatabase(() async => NativeDatabase(dbFileB)),
+            );
+            ref.onDispose(d.close);
+            return d;
+          }),
+          fileStorageServiceProvider.overrideWithValue(storageB),
+          cryptoServiceProvider.overrideWithValue(crypto),
+          backupServiceProvider.overrideWith((ref) {
+            return BackupService(
+              dbGetter: () => ref.read(appDatabaseProvider),
+              fileStorage: ref.read(fileStorageServiceProvider),
+              crypto: ref.read(cryptoServiceProvider),
+              databaseFileResolver: () async => dbFileB,
+              closeCurrentDatabase: () => ref.read(appDatabaseProvider).close(),
+              reloadDatabaseProviders: () {
+                ref.invalidate(appDatabaseProvider);
+              },
+            );
+          }),
+        ],
+      );
+
+      addTearDown(() async {
+        containerB.dispose();
+        if (deviceBDir.existsSync()) {
+          try {
+            await deviceBDir.delete(recursive: true);
+          } catch (_) {}
+        }
+      });
+
+      // Isi data awal Perangkat B dan aktifkan stream provider seperti di UI nyata
+      await containerB.read(appDatabaseProvider).updateStoreProfile(
+            const StoreProfilesCompanion(name: Value('Toko Android Lama')),
+          );
+      final storeSub = containerB.listen(storeProfileProvider, (_, _) {});
+      final prodSub = containerB.listen(filteredProductsStreamProvider, (_, _) {});
+      final histSub = containerB.listen(backupHistoryProvider, (_, _) {});
+
+      final beforeStore = await containerB.read(storeProfileProvider.future);
+      expect(beforeStore?.name, 'Toko Android Lama');
+      final beforeProducts =
+          await containerB.read(filteredProductsStreamProvider.future);
+      expect(beforeProducts, isEmpty);
+
+      // Jalankan Restore file backup Perangkat A ke Perangkat B
+      await containerB.read(backupServiceProvider).restoreFromBackup(
+            backupFile: File(winBackup.filePath),
+          );
+      containerB.invalidate(storeProfileProvider);
+      containerB.invalidate(backupHistoryProvider);
+
+      // Pastikan seluruh provider langsung memancarkan data Perangkat A!
+      final afterStore = await containerB.read(storeProfileProvider.future);
+      expect(afterStore?.name, 'Warung Kopi Windows');
+
+      final afterProducts =
+          await containerB.read(filteredProductsStreamProvider.future);
+      expect(afterProducts, hasLength(1));
+      expect(afterProducts.first.name, 'Kopi Tubruk Windows');
+
+      final resolvedPhotoOnB =
+          await storageB.resolveRelativePath(afterProducts.first.imagePath);
+      expect(resolvedPhotoOnB, isNotNull);
+      expect(File(resolvedPhotoOnB!).existsSync(), isTrue);
+
+      final afterHistory = await containerB.read(backupHistoryProvider.future);
+      expect(
+        afterHistory.any((h) => h.action == 'restore' && h.status == 'verified'),
+        isTrue,
+      );
+
+      storeSub.close();
+      prodSub.close();
+      histSub.close();
     });
   });
 }

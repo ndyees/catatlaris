@@ -1,4 +1,3 @@
-import 'package:catat_laris/app/router/app_routes.dart';
 import 'package:catat_laris/app/theme/app_colors.dart';
 import 'package:catat_laris/app/theme/app_spacing.dart';
 import 'package:catat_laris/app/theme/app_typography.dart';
@@ -13,7 +12,6 @@ import 'package:catat_laris/features/finance/data/finance_export_service.dart';
 import 'package:catat_laris/features/finance/data/finance_repository.dart';
 import 'package:catat_laris/features/finance/domain/finance_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -125,24 +123,15 @@ class FinancePage extends ConsumerWidget {
     final filter = ref.watch(_financeFilterProvider);
     final filterNotifier = ref.read(_financeFilterProvider.notifier);
     final summaryAsync = ref.watch(financialSummaryFutureProvider);
-    final (rangeStart, rangeEnd) = filter.resolveRange();
 
     return ModuleScaffold(
       title: 'Keuangan',
-      subtitle:
-          '${DateFormatter.formatDate(rangeStart)} – ${DateFormatter.formatDate(rangeEnd)}',
       actions: [
         IconButton(
           tooltip: 'Muat ulang laporan',
           icon: const Icon(LucideIcons.refreshCw, size: 19),
           onPressed: filterNotifier.refresh,
         ),
-        SecondaryButton(
-          label: 'Pengeluaran',
-          icon: LucideIcons.banknoteArrowDown,
-          onPressed: () => context.go(AppRoutes.expenses),
-        ),
-        const SizedBox(width: AppSpacing.xs),
       ],
       body: summaryAsync.when(
         loading: () =>

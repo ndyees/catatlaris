@@ -24,6 +24,10 @@ Future<File> resolveDatabaseFile() async {
 }
 
 /// Membuka koneksi SQLite persisten lintas Windows, Android, dan iOS.
+///
+/// Menggunakan [NativeDatabase] langsung (bukan background isolate) agar
+/// penutupan koneksi saat Restore berlangsung instan dan deterministik tanpa
+/// deadlock isolate di Android maupun Windows.
 QueryExecutor openPersistentDatabase() {
   return LazyDatabase(() async {
     final dbFile = await resolveDatabaseFile();
@@ -32,7 +36,7 @@ QueryExecutor openPersistentDatabase() {
       tag: 'Database',
       data: {'file': dbFile.path},
     );
-    return NativeDatabase.createInBackground(dbFile);
+    return NativeDatabase(dbFile);
   });
 }
 

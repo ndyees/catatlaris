@@ -331,11 +331,6 @@ class _DesktopSidebar extends StatelessWidget {
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                Text(
-                                  'POS & Keuangan UMKM',
-                                  style: theme.textTheme.labelSmall,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
                               ],
                             ),
                           ),
@@ -531,10 +526,6 @@ class _SecondaryModulesDrawer extends StatelessWidget {
                             color: theme.colorScheme.primary,
                             fontWeight: FontWeight.w700,
                           ),
-                        ),
-                        Text(
-                          'Kelola Usaha Kuliner',
-                          style: theme.textTheme.bodySmall,
                         ),
                       ],
                     ),

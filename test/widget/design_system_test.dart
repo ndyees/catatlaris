@@ -113,8 +113,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Modal belum diisi'), findsOneWidget);
-      expect(find.text('Stok habis'), findsOneWidget);
+      expect(find.text('Modal kosong'), findsOneWidget);
+      expect(find.text('Habis'), findsOneWidget);
 
       await tester.tap(find.text('Es Kopi Susu'));
       await tester.tap(find.text('Croissant Habis'));

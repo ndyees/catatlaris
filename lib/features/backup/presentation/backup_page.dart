@@ -4,11 +4,13 @@ import 'dart:io';
 import 'package:catat_laris/app/theme/app_colors.dart';
 import 'package:catat_laris/core/constants/app_constants.dart';
 import 'package:catat_laris/core/database/app_database.dart';
+import 'package:catat_laris/core/database/database_provider.dart';
 import 'package:catat_laris/core/errors/app_exception.dart';
 import 'package:catat_laris/core/utils/date_formatter.dart';
 import 'package:catat_laris/core/widgets/design_system.dart';
 import 'package:catat_laris/features/backup/data/backup_service.dart';
 import 'package:catat_laris/features/backup/domain/backup_models.dart';
+import 'package:catat_laris/features/dashboard/data/dashboard_repository.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -298,6 +300,9 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             ),
           );
       if (!mounted) return;
+      ref.invalidate(storeProfileProvider);
+      ref.invalidate(dashboardSnapshotProvider);
+      ref.invalidate(backupHistoryProvider);
       ref.invalidate(autoBackupSettingsProvider);
       AppSnackbar.showSuccess(
         context,
@@ -453,16 +458,6 @@ class _BackupPageState extends ConsumerState<BackupPage> {
 
     return ModuleScaffold(
       title: 'Backup & Restore',
-      actions: [
-        SecondaryButton(
-          label: 'Restore Backup',
-          icon: LucideIcons.rotateCcw,
-          isLoading: _isRestoring,
-          onPressed: _isBackingUp || _isRestoring
-              ? null
-              : () => _startRestoreFlow(),
-        ),
-      ],
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 900;
@@ -584,10 +579,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             const SizedBox(height: 14),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Enkripsi File Backup (AES-256-GCM)'),
-              subtitle: const Text(
-                'Lindungi arsip dengan kata sandi agar tidak dapat dibuka pihak lain.',
-              ),
+              title: const Text('Enkripsi AES-256'),
               value: _encryptBackup,
               onChanged: _isBackingUp
                   ? null
@@ -795,7 +787,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Restore Data dari File Backup',
+                    'Restore Data',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -805,7 +797,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             ),
             const SizedBox(height: 14),
             SecondaryButton(
-              label: 'Pilih File Backup untuk Restore',
+              label: 'Restore Backup',
               icon: LucideIcons.folderInput,
               isLoading: _isRestoring,
               onPressed: _isBackingUp || _isRestoring
@@ -859,9 +851,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
                 if (items.isEmpty) {
                   return const AppEmptyState(
                     icon: LucideIcons.databaseBackup,
-                    title: 'Belum Ada Riwayat Backup',
-                    subtitle:
-                        'Buat backup manual pertama Anda untuk melindungi seluruh data penjualan, keuangan, dan foto produk.',
+                    title: 'Belum ada riwayat backup',
                   );
                 }
 

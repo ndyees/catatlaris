@@ -34,11 +34,9 @@ class DashboardPage extends ConsumerWidget {
     final storeAsync = ref.watch(storeProfileProvider);
     final snapshotAsync = ref.watch(dashboardSnapshotProvider);
     final hideAmounts = ref.watch(hideFinancialAmountsProvider);
-    final todayLabel = DateFormatter.formatDateFull(DateTime.now());
 
     return ModuleScaffold(
       title: 'Dashboard',
-      subtitle: todayLabel,
       actions: [
         AppIconActionButton(
           icon: hideAmounts ? LucideIcons.eyeOff : LucideIcons.eye,

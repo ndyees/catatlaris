@@ -62,7 +62,7 @@ class SettingsPage extends ConsumerWidget {
                           const SizedBox(width: AppSpacing.xs),
                           Expanded(
                             child: Text(
-                              'Keamanan PIN Aplikasi',
+                              'Keamanan PIN',
                               style: theme.textTheme.titleMedium,
                             ),
                           ),
@@ -77,7 +77,7 @@ class SettingsPage extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.md),
                       if (!auth.isPinEnabled)
                         PrimaryButton(
-                          label: 'Aktifkan PIN Keamanan',
+                          label: 'Aktifkan PIN',
                           icon: LucideIcons.lock,
                           onPressed: () => showSetupPinDialog(context, ref),
                         )
@@ -167,7 +167,7 @@ class SettingsPage extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                'Penguncian Otomatis (Auto-Lock)',
+                                'Kunci Otomatis',
                                 style: theme.textTheme.titleSmall,
                               ),
                             ),

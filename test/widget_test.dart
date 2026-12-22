@@ -92,11 +92,21 @@ void main() {
       addTearDown(() => disposeApp(tester, db));
 
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.text('Dashboard'), findsAtLeastNWidgets(1));
-      expect(find.text('Kasir'), findsOneWidget);
-      expect(find.text('Keuangan'), findsOneWidget);
-      expect(find.text('Kalkulator'), findsOneWidget);
-      expect(find.text('Masukan'), findsOneWidget);
+      for (final label in const [
+        'Dashboard',
+        'Kasir',
+        'Keuangan',
+        'Kalkulator',
+        'Masukan',
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(label),
+          ),
+          findsOneWidget,
+        );
+      }
     });
 
     testWidgets('prompts new user to fill store name before entering Dashboard', (

@@ -328,7 +328,7 @@ class _DashboardContent extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
 
         // Aksi Cepat Modul
-        Text('Akses Cepat Operasional', style: theme.textTheme.titleMedium),
+        Text('Akses Cepat', style: theme.textTheme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
           spacing: AppSpacing.sm,
@@ -336,17 +336,17 @@ class _DashboardContent extends StatelessWidget {
           children: [
             _QuickActionChipCard(
               icon: LucideIcons.shoppingBag,
-              title: 'Kasir (POS)',
+              title: 'Kasir',
               onTap: () => context.go(AppRoutes.pos),
             ),
             _QuickActionChipCard(
-              icon: LucideIcons.receiptText,
-              title: 'Catat Pengeluaran',
+              icon: LucideIcons.banknoteArrowDown,
+              title: 'Pengeluaran',
               onTap: () => context.go(AppRoutes.expenses),
             ),
             _QuickActionChipCard(
               icon: LucideIcons.calculator,
-              title: 'Kalkulator Laba',
+              title: 'Kalkulator',
               onTap: () => context.go(AppRoutes.profitCalculator),
             ),
             _QuickActionChipCard(

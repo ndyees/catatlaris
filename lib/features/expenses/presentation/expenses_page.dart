@@ -153,67 +153,127 @@ class ExpensesPage extends ConsumerWidget {
       (sum, e) => sum + e.amount,
     );
 
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+
     return ModuleScaffold(
       title: 'Pengeluaran',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              PrimaryButton(
-                label: 'Tambah Pengeluaran',
-                icon: LucideIcons.plus,
-                onPressed: () => _openForm(context, ref, categories: categories),
-              ),
-              SizedBox(
-                width: 260,
-                child: StatisticCard.currency(
-                  label: 'Total (${filter.preset.label})',
-                  amount: totalExpense,
-                  icon: LucideIcons.banknoteArrowDown,
-                  tone: StatusTone.danger,
-                ),
-              ),
-              SegmentedButton<FinancePeriodPreset>(
-                segments: const [
-                  ButtonSegment(
-                    value: FinancePeriodPreset.today,
-                    label: Text('Hari Ini'),
-                  ),
-                  ButtonSegment(
-                    value: FinancePeriodPreset.week,
-                    label: Text('Minggu Ini'),
-                  ),
-                  ButtonSegment(
-                    value: FinancePeriodPreset.month,
-                    label: Text('Bulan Ini'),
-                  ),
-                  ButtonSegment(
-                    value: FinancePeriodPreset.custom,
-                    label: Text('Khusus'),
-                  ),
-                ],
-                selected: {filter.preset},
-                onSelectionChanged: (sel) async {
-                  final next = sel.first;
-                  if (next == FinancePeriodPreset.custom) {
-                    final range = await showDateRangePicker(
-                      context: context,
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime.now().add(const Duration(days: 365)),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: LayoutBuilder(
+                builder: (ctx, box) {
+                  final isCompact = box.maxWidth < 520;
+                  final summaryInfo = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer,
+                          borderRadius:
+                              BorderRadius.circular(AppSpacing.radiusSm),
+                        ),
+                        child: Icon(
+                          LucideIcons.banknoteArrowDown,
+                          size: 20,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Total (${filter.preset.label})',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: semantic.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            CurrencyFormatter.format(totalExpense),
+                            style: AppTypography.moneyStyle(
+                              ctx,
+                              fontSize: 22,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+                  final addButton = PrimaryButton(
+                    label: 'Tambah Pengeluaran',
+                    icon: LucideIcons.plus,
+                    expanded: isCompact,
+                    onPressed: () =>
+                        _openForm(context, ref, categories: categories),
+                  );
+
+                  if (isCompact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        summaryInfo,
+                        const SizedBox(height: AppSpacing.md),
+                        addButton,
+                      ],
                     );
-                    if (range != null) {
-                      filterNotifier.setCustomRange(range.start, range.end);
-                    }
-                  } else {
-                    filterNotifier.setPreset(next);
                   }
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      summaryInfo,
+                      addButton,
+                    ],
+                  );
                 },
               ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SegmentedButton<FinancePeriodPreset>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(
+                value: FinancePeriodPreset.today,
+                label: Text('Hari Ini', maxLines: 1),
+              ),
+              ButtonSegment(
+                value: FinancePeriodPreset.week,
+                label: Text('Minggu Ini', maxLines: 1),
+              ),
+              ButtonSegment(
+                value: FinancePeriodPreset.month,
+                label: Text('Bulan Ini', maxLines: 1),
+              ),
+              ButtonSegment(
+                value: FinancePeriodPreset.custom,
+                label: Text('Khusus', maxLines: 1),
+              ),
             ],
+            selected: {filter.preset},
+            onSelectionChanged: (sel) async {
+              final next = sel.first;
+              if (next == FinancePeriodPreset.custom) {
+                final range = await showDateRangePicker(
+                  context: context,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime.now().add(const Duration(days: 365)),
+                );
+                if (range != null) {
+                  filterNotifier.setCustomRange(range.start, range.end);
+                }
+              } else {
+                filterNotifier.setPreset(next);
+              }
+            },
           ),
           if (categories.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -249,11 +309,8 @@ class ExpensesPage extends ConsumerWidget {
                   const AppLoadingState(message: 'Memuat pengeluaran...'),
               error: (e, _) => AppErrorState(message: e.toString()),
               data: (items) => items.isEmpty
-                  ? AppEmptyState(
+                  ? const AppEmptyState(
                       title: 'Belum ada catatan pengeluaran',
-                      actionLabel: 'Catat Pengeluaran',
-                      onAction: () =>
-                          _openForm(context, ref, categories: categories),
                     )
                   : SingleChildScrollView(
                       child: AppDataTable<ExpenseRecord>(
